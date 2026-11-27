@@ -1,0 +1,67 @@
+{
+  "deep_compute_lab_detected": true,
+  "ising_n_qubits": 10,
+  "ising_pauli_term_count": 56,
+  "q8_8_weight_shape": [
+    10,
+    64
+  ],
+  "q8_8_sample_hex": [
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE1",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2",
+    "FFE2"
+  ],
+  "scenarios": {
+    "ai_surge_cascade": {
+      "uncontrolled_blackout": true,
+      "neuroq_blackout": false,
+      "uncontrolled_min_freq_hz": 58.63224301742897,
+      "neuroq_min_freq_hz": 59.73375552092886,
+      "cold_qaoa_approx_ratio": 0.8565379790487558,
+      "warm_qaoa_approx_ratio": 0.9221429777860028,
+      "entanglement_entropy_bits": 1.2383400077462525,
+      "snn_energy_reduction_x": 8.566344368528597,
+      "snn_sparsity_ratio": 0.41322916666666665
+    },
+    "n2_blackout": {
+      "uncontrolled_blackout": true,
+      "neuroq_blackout": false,
+      "uncontrolled_min_freq_hz": 58.94455958577757,
+      "neuroq_min_freq_hz": 59.628822308823594,
+      "cold_qaoa_approx_ratio": 0.904971869214979,
+      "warm_qaoa_approx_ratio": 0.9151885679083355,
+      "entanglement_entropy_bits": 0.9544768986450439,
+      "snn_energy_reduction_x": 8.606698881973927,
+      "snn_sparsity_ratio": 0.4160208333333333
+    },
+    "fdia_cyber": {
+      "uncontrolled_blackout": false,
+      "neuroq_blackout": false,
+      "uncontrolled_min_freq_hz": 59.49232592315136,
+      "neuroq_min_freq_hz": 59.88225395771737,
+      "cold_qaoa_approx_ratio": 0.9353947243918878,
+      "warm_qaoa_approx_ratio": 0.9133996319263669,
+      "entanglement_entropy_bits": 1.1538903308081907,
+      "snn_energy_reduction_x": 8.699484354612812,
+      "snn_sparsity_ratio": 0.4234375
+    }
+  },
+  "quantum_kernel_cyber_defense": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

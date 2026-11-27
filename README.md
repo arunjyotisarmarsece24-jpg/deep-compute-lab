@@ -70,7 +70,7 @@ Cycle-accurate digital waveforms simulated across a 100 MHz clock domain:
 | Day | Project & Core Module | Key Innovations & Hardware Milestones | Status |
 |:---:|:---|:---|:---:|
 | **Day 01** | [`day1/gpu-quantum-sim`](day1/gpu-quantum-sim/) | **GPU Quantum Simulation, Neuromorphic STDP & FPGA Co-Design**<br>• 27-qubit statevector simulation on NVIDIA cuStateVec (OOM safety guard @ 28 qubits, 4.29 GB VRAM limit)<br>• Molecular H₂ VQE (STO-3G Jordan-Wigner 15-term Hamiltonian, UCCSD ansatz)<br>• **0.000063 mHa** max error vs exact FCI across 45 bond lengths ($0.30 - 2.50\text{ \AA}$)<br>• Bipartite von Neumann entanglement entropy $S(A:B) = -\mathrm{Tr}(\rho_A \log_2 \rho_A)$<br>• Synthesizable Verilog HDL cores (`lif_neuron_q8_8.v`, `stdp_synapse.v`, `quantum_phase_accumulator.v`)<br>• Digilent Arty S7 (Spartan-7 XC7S50) hardware architecture spec<br>• Live GUI Research Cockpit (`live_cockpit.py`) | **Complete (17/17 Tests Passed)** |
-| **Day 02** | `day2/quantum-noise-channels` | Open quantum system dynamics, Lindblad master equations, Kraus operators on GPU | Upcoming |
+| **Day 02** | [`day2/neuroq-grid`](day2/neuroq-grid/) | **NeuroQ-Grid: Neuromorphic-Quantum Autonomous Co-Processor for AI-Era Clean Power Grids**<br>• IEEE 14-Bus nonlinear Swing-Equation RK4 simulator (AI hyperscaler surges, N-1/N-2 cascading trips, NERC 59.3 Hz UFLS blackout prevention)<br>• 10-Qubit Ising QAOA optimal dispatch (`92.31%` warm-start approx ratio vs `84.86%` cold-start) verified against exact $2^{10}$ diagonalization<br>• Open-Quantum density-matrix Kraus channels (Depolarizing, $T_1$ amplitude damping, $T_2$ phase damping) & Quantum Purity $\mathrm{Tr}(\rho^2)$<br>• 4-Qubit ZZ-Feature-Map Quantum Fidelity Kernel (`100.0%` FDIA cyber-spoofing detection accuracy)<br>• 64-Neuron Dale's Law (80/20 E/I) ALIF reservoir + Surrogate-Gradient BPTT + online Three-Factor R-STDP (`10.9×` SOP bio-energy savings)<br>• Infinite continuous-time Web Command Center (`t = 0 → ∞`, live action-potential pulses) & `SpinOperator` + Q8.8 RTL bridge | **Complete (12/12 Tests Passed)** |
 | **Day 03** | `day3/fpga-lif-quantum-interface` | RTL synthesis & bitstream generation on Vivado for Digilent Arty S7 hardware-in-the-loop | Upcoming |
 | **Day 04** | `day4/cudaq-tensor-networks` | Tensor network contraction (MPS/PEPS) for 50+ qubit simulations | Upcoming |
 | **Day 05** | `day5/qaoa-combinatorial-opt` | Quantum Approximate Optimization Algorithm with neuromorphic parameter updates | Upcoming |
@@ -87,6 +87,29 @@ Cycle-accurate digital waveforms simulated across a 100 MHz clock domain:
 | **GPU Acceleration Factor** | ![GHZ Speedup](day1/gpu-quantum-sim/results/ghz_speedup.png) | Acceleration speedup of NVIDIA cuStateVec over multithreaded host CPU. |
 | **Molecular Potential Energy Surface** | ![H2 PES](day1/gpu-quantum-sim/results/h2_pes.png) | H₂ dissociation curve across 45 bond lengths ($0.30 - 2.50\text{ \AA}$), capturing exact $2 \times E(\text{H atom}) = -0.93316\text{ Ha}$. |
 | **Chemical Accuracy Validation** | ![H2 Error](day1/gpu-quantum-sim/results/h2_error.png) | VQE error strictly below 1.6 mHa chemical accuracy ($0.000063\text{ mHa}$ residual). |
+
+---
+
+## ⚡ Day 2 Research Benchmark Artifacts: [`day2/neuroq-grid`](day2/neuroq-grid/)
+
+Solving the **Global AI Data-Center Energy & Clean Grid Blackout Crisis** with closed-loop **Neuromorphic SNNs (ALIF + Surrogate BPTT + R-STDP)** and **Quantum AI (10-Qubit Ising QAOA + Kraus Noise + Quantum Fidelity Kernel)**:
+
+| Benchmark Artifact | Visualization | Description |
+|:---:|:---:|:---|
+| **Live Grid Blackout Arrest (GIF)** | ![NeuroQ-Grid Live Telemetry](day2/neuroq-grid/results/06_neuroq_live_telemetry.gif) | Real-time IEEE 14-bus frequency collapse arrest (`58.63 Hz` blackout $\to$ `59.74 Hz` stabilized) driven by ALIF spike bursts. |
+| **Grid Cascade vs NeuroQ-Grid** | ![Grid Cascade](day2/neuroq-grid/results/01_grid_cascade_vs_neuroq.png) | Bus frequencies, transmission thermal loading relief, and carbon-aware clean reserve dispatch. |
+| **Cold vs SNN Warm-Start QAOA** | ![QAOA Warmstart](day2/neuroq-grid/results/02_qaoa_landscape_and_neuro_warmstart.png) | Neuromorphic warm-start QAOA (`92.31%` approx ratio) vs cold-start QAOA (`84.86%`), entanglement entropy, and top basis states. |
+| **Open-Quantum Kraus Noise** | ![Open Quantum Noise](day2/neuroq-grid/results/03_open_quantum_lindblad_noise.png) | NISQ decoherence impact ($T_1$, $T_2$, Depolarizing) on state purity $\mathrm{Tr}(\rho^2)$, fidelity, and mixed entropy $S(\rho)$. |
+| **Neuromorphic Spikes & Bio-Energy** | ![Neuromorphic Spikes](day2/neuroq-grid/results/04_neuromorphic_spikes_and_energy.png) | Dale's Law 64-neuron spike raster, online R-STDP $\Delta W_{ij}$ adaptation, and `10.9×` SOP vs ANN FLOP energy savings. |
+| **Quantum Kernel Cyber Defense** | ![Quantum Kernel](day2/neuroq-grid/results/05_quantum_kernel_cyber_defense.png) | 4-qubit ZZ-Feature-Map Gram matrix separating Cyber FDIA spoofing from physical faults (`100.0%` test accuracy). |
+
+### Day 2 Quickstart (Infinite Continuous Streaming Cockpit)
+```powershell
+cd day2/neuroq-grid
+python -m pytest -v
+python -m neuroq_grid.web_dashboard.app
+```
+Open **`http://127.0.0.1:5050`** (or run `python run_all.py` / `run_lab.bat`).
 
 ---
 
