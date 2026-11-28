@@ -1,0 +1,5 @@
+# CORTEX-AMS45 Local Cadence Library Definition
+SOFTINCLUDE /home/install/IC618/share/cdssetup/dfII/cds.lib
+DEFINE gpdk045   /home/install/FOUNDRY/analog/45nm/gpdk045
+DEFINE gsclib045 /home/install/FOUNDRY/lan/flow/t1u1/reference_libs/GPDK045/gsclib045_svt_v4.4/gsclib045/oa22/gsclib045
+DEFINE cortex_ams45_analog /home/dse/CORTEX_AMS45/virtuoso_oa/cortex_ams45_analog

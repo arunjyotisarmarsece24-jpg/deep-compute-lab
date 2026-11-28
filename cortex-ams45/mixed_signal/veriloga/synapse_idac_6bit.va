@@ -1,0 +1,31 @@
+// ============================================================================
+// CORTEX-AMS45 // Verilog-A Behavioral Model: 6-Bit Synaptic Weight IDAC
+// Enables Config-View Mixed-Signal Simulation (Behavioral vs Transistor-Level)
+// ============================================================================
+`include "disciplines.vams"
+`include "constants.vams"
+
+module synapse_idac_6bit_va(code_b0, code_b1, code_b2, code_b3, code_b4, code_b5, iout, gnd);
+    input  code_b0, code_b1, code_b2, code_b3, code_b4, code_b5;
+    inout  iout, gnd;
+    electrical code_b0, code_b1, code_b2, code_b3, code_b4, code_b5, iout, gnd;
+
+    parameter real vth = 0.40;
+    parameter real ilsb = 11.8n; // Calibrated to GPDK045 Spectre IDAC (~747nA @ code=63)
+    parameter real tr   = 2n;
+
+    integer code;
+    real itarget;
+
+    analog begin
+        code = ((V(code_b0, gnd) > vth) ? 1 : 0)
+             + ((V(code_b1, gnd) > vth) ? 2 : 0)
+             + ((V(code_b2, gnd) > vth) ? 4 : 0)
+             + ((V(code_b3, gnd) > vth) ? 8 : 0)
+             + ((V(code_b4, gnd) > vth) ? 16 : 0)
+             + ((V(code_b5, gnd) > vth) ? 32 : 0);
+
+        itarget = code * ilsb;
+        I(iout, gnd) <+ transition(itarget, 0.0, tr, tr);
+    end
+endmodule

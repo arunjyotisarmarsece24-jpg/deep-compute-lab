@@ -1,0 +1,75 @@
+// ============================================================================
+// CORTEX-AMS45 // Block A2: Sub-Threshold DPI Synapse + Axon-Hillock LIF Neuron
+//                           with MTCMOS High-Vt Power-Gating Header
+// Technology: Cadence GPDK 45nm (gpdk045) | VDD = 0.8 V
+// Physics:
+//   - Differential-Pair Integrator (DPI) implements log-domain exponential EPSC
+//   - Axon-Hillock positive-feedback CMOS soma integrates Isyn onto Cmem=400fF
+//   - Refractory transistor enforces dead-time after each action potential
+//   - High-Vt PMOS header (g45p1hvt) gates VDD_CORE during sleep_n=1 (standby)
+// ============================================================================
+simulator lang=spectre
+global 0
+
+include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=tt
+
+parameters vdd_val=0.80
+
+// Supplies & Sleep Control (sleep=0 -> active; sleep=0.8 -> gated standby)
+Vdd (vdd 0) vsource dc=vdd_val
+Vsleep (vsleep 0) vsource type=pwl wave=[ 0 0  40u 0  40.01u 0.8  60u 0.8  60.01u 0  100u 0 ]
+
+// MTCMOS High-Vt PMOS Power-Gating Header Switch (6 fingers * 2u = 12u)
+Mpg_hdr (vdd_core vsleep vdd vdd) g45p1hvt w=2u l=45n m=6
+
+// Pre-synaptic Spike Train Input (100 us burst, 500 ns pulses every 4 us)
+Vpre (pre_spk 0) vsource type=pulse val0=0 val1=0.8 period=4u width=500n rise=2n fall=2n delay=2u
+
+// Synaptic Weight Bias Voltage (from 6-bit IDAC / bias generator)
+// Tuned so EPSC decays in ~500 ns via Msyn_tau, producing discrete integrate-and-fire spikes
+Vw (vw_bias 0) vsource dc=0.48
+Vtau (vtau_bias 0) vsource dc=0.40
+Vthr (vthr_bias 0) vsource dc=0.65
+Vref_bias (vref_bias 0) vsource dc=0.22
+
+// --- Sub-Threshold DPI Excitatory Synapse ---
+// Input spike gates synaptic tail current; log-domain capacitor integrates EPSC
+Msyn_w   (ns_tail vw_bias 0 0) g45n1svt w=600n l=150n
+Msyn_in  (ns_node pre_spk ns_tail 0) g45n1svt w=600n l=100n
+Msyn_thr (ns_node vthr_bias vdd_core vdd_core) g45p1svt w=300n l=200n
+Msyn_tau (vdd_core vtau_bias ns_node vdd_core) g45p1svt w=800n l=150n
+Csyn     (vdd_core ns_node) capacitor c=50f
+Msyn_out (n_mem ns_node vdd_core vdd_core) g45p1svt w=600n l=200n
+
+// --- Leaky Conductance & Axon-Hillock LIF Soma ---
+// Sub-threshold leak transistor sets membrane time constant tau_mem
+Mleak (n_mem vref_bias 0 0) g45n1svt w=200n l=350n
+Cmem  (n_mem 0) capacitor c=300f
+
+// Two-stage skewed inverter comparator + positive capacitive feedback (Axon-Hillock)
+// Using SVT/HVT minimizes static crowbar current during slow sub-Vt integration
+Minv1_p (n_inv1 n_mem vdd_core vdd_core) g45p1hvt w=300n l=100n
+Minv1_n (n_inv1 n_mem 0 0) g45n1svt w=250n l=100n
+
+Minv2_p (spk_out n_inv1 vdd_core vdd_core) g45p1svt w=600n l=60n
+Minv2_n (spk_out n_inv1 0 0) g45n1svt w=300n l=60n
+
+// Positive feedback capacitor accelerates rising spike edge
+Cfb (n_mem spk_out) capacitor c=30f
+
+// Reset & Refractory Feedback Path (discharges membrane cleanly)
+Mreset_delay1_p (n_rst_d spk_out vdd_core vdd_core) g45p1svt w=200n l=150n
+Mreset_delay1_n (n_rst_d spk_out 0 0) g45n1svt w=120n l=150n
+Crst (n_rst_d 0) capacitor c=40f
+
+// Reset transistor (stronger than sub-Vt Msyn_out -> clean spike reset to 0V)
+Mrst_n (n_mem spk_out 0 0) g45n1svt w=2u l=60n
+
+// Output digital buffer load
+Cload_spk (spk_out 0) capacitor c=20f
+
+simulatorOptions options temp=27 tnom=27 reltol=1e-4 vabstol=1e-7 iabstol=1e-13
+ic n_mem=0.0 ns_node=0.8 spk_out=0.0
+
+tran_lif tran stop=100u maxstep=50n
+save n_mem spk_out pre_spk vdd_core vsleep Vdd:p

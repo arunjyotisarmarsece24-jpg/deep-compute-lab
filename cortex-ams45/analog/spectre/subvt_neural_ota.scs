@@ -1,0 +1,81 @@
+// ============================================================================
+// CORTEX-AMS45 // Block A1: Sub-Threshold Low-Noise Miller-Compensated Neural OTA
+// Technology: Cadence GPDK 45nm (gpdk045) | VDD = 0.8 V (Sub-Threshold Regime)
+// Purpose: Cortical / Biosignal AFE + Conductance Reference Buffer
+// Features:
+//   - Large-area PMOS input pair (W=24u, L=500n) for 1/f flicker noise suppression
+//   - Weak-inversion biasing (gm/Id > 18 V^-1) for microwatt power
+//   - Miller compensation (Cc = 800fF) + nulling resistor (Rz = 18k) for PM > 60 deg
+//   - Automated TT / FF (-20C, 0.88V) / SS (+85C, 0.72V) PVT Corner Verification
+// ============================================================================
+simulator lang=spectre
+global 0
+
+include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=tt
+
+parameters vdd_val=0.80 vcm_val=0.40 ibias_val=400n cc_val=800f rz_val=18k cl_val=500f
+
+// Supplies & Common-Mode / Differential AC Excitation
+Vdd (vdd 0) vsource dc=vdd_val
+Vcm (vcm 0) vsource dc=vcm_val
+Vdiff (vid 0) vsource dc=0 mag=1
+Einp (inp vcm vid 0) vcvs gain=0.5
+Einn (inn vcm vid 0) vcvs gain=-0.5
+
+// Ideal Reference Current Sink (drives diode-connected PMOS current mirror)
+Iref (vdd nb_ref) isource dc=ibias_val
+
+// --- Bias Mirror Network ---
+Mbias_n (nb_ref nb_ref 0 0) g45n1svt w=2u l=500n
+// Tail current mirror (2 * Ibias = 800 nA tail -> 400 nA per branch)
+Mtail_p_ref (pb_ref pb_ref vdd vdd) g45p1svt w=4u l=500n
+Mtail_n_sink (pb_ref nb_ref 0 0) g45n1svt w=2u l=500n
+
+Mtail (vtail pb_ref vdd vdd) g45p1svt w=8u l=500n
+
+// --- Stage 1: Sub-Threshold Low-Noise PMOS Differential Pair ---
+// Large W*L (6 fingers * 4u * 0.5u = 24u/0.5u) reduces 1/f noise and mismatch; PMOS in N-well avoids body effect
+Min_p (n1 inp vtail vtail) g45p1svt w=4u l=500n m=6
+Min_n (n2 inn vtail vtail) g45p1svt w=4u l=500n m=6
+
+// Active NMOS Current Mirror Load (Long L=500n for high ro -> high DC gain)
+Mload_1 (n1 n1 0 0) g45n1svt w=2u l=500n
+Mload_2 (n2 n1 0 0) g45n1svt w=2u l=500n
+
+// --- Stage 2: Common-Source Gain Stage + Miller Compensation ---
+M2_drv (vout n2 0 0) g45n1svt w=4u l=500n m=2
+M2_act (vout pb_ref vdd vdd) g45p1svt w=4u l=500n m=4
+
+// Miller Capacitor + Poly Nulling Resistor (RHP zero cancellation)
+Rz_comp (n2 nz) resistor r=rz_val
+Cc_comp (nz vout) capacitor c=cc_val
+
+// Capacitive Load (representing next-stage DPI synapse / ADC S&H)
+Cload (vout 0) capacitor c=cl_val
+
+// --- Analyses at Nominal TT Corner (27 C, 0.80 V) ---
+simulatorOptions options temp=27 tnom=27 reltol=1e-4 vabstol=1e-7 iabstol=1e-13
+
+dcOp dc
+save Mtail:ids Mtail:gm Mtail:vdsat Min_p:ids Min_p:gm Min_p:vgs Min_p:vth Min_p:vdsat M2_drv:ids M2_drv:gm Vdd:p vout
+
+ac_tt ac start=1 stop=100M dec=20
+noise_tt (vout 0) noise start=1 stop=10M dec=10 iprobe=Vdiff
+
+// --- PVT Corner 1: FF (-20 C, VDD = 0.88 V) ---
+corner_ff altergroup {
+    parameters vdd_val=0.88 vcm_val=0.44
+    include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=ff
+}
+temp_ff alter param=temp value=-20
+dc_ff dc
+ac_ff ac start=1 stop=100M dec=20
+
+// --- PVT Corner 2: SS (+85 C, VDD = 0.72 V) ---
+corner_ss altergroup {
+    parameters vdd_val=0.72 vcm_val=0.36
+    include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=ss
+}
+temp_ss alter param=temp value=85
+dc_ss dc
+ac_ss ac start=1 stop=100M dec=20

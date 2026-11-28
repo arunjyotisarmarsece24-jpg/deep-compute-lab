@@ -1,0 +1,48 @@
+// ============================================================================
+// CORTEX-AMS45 // Block A3: Sub-Threshold Gm-C Neural Spike-Band Filter
+// Technology: Cadence GPDK 45nm (gpdk045) | VDD = 0.8 V
+// Topology: 2nd-Order Biquad OTA-C (Gm-C) Filter with Interdigitated MIM Caps
+// Purpose: Conditions neural LNA output (300 Hz - 6 kHz spike-band) before ADC/LIF
+// ============================================================================
+simulator lang=spectre
+global 0
+
+include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=tt
+
+parameters vdd_val=0.80 vcm_val=0.40
+
+Vdd (vdd 0) vsource dc=vdd_val
+Vcm (vcm 0) vsource dc=vcm_val
+Vin (in_ac 0) vsource dc=0 mag=1
+E_in (vin_p vcm in_ac 0) vcvs gain=1.0
+
+// Subcircuit: Linearized Sub-Threshold Differential OTA (Source-Degenerated)
+subckt gm_ota (inp inn vout vdd_s ibias_n)
+    Mbias (vtail ibias_n 0 0) g45n1svt w=1u l=500n
+    // Triode-degenerated input pair improves linear range Vpp in sub-Vt
+    Mdeg (vtail vcm_loc 0 0) g45n1svt w=400n l=1u
+    Vloc (vcm_loc 0) vsource dc=0.45
+    M1 (n1 inp vtail 0) g45n1svt w=2u l=500n
+    M2 (vout inn vtail 0) g45n1svt w=2u l=500n
+    Mp1 (n1 n1 vdd_s vdd_s) g45p1svt w=2u l=500n
+    Mp2 (vout n1 vdd_s vdd_s) g45p1svt w=2u l=500n
+ends gm_ota
+
+// Bias Current (100 nA -> gm ~ 1.5 uS for kHz neural bio-filtering with pF caps)
+Ibias (vdd nb) isource dc=100n
+Mb_ref (nb nb 0 0) g45n1svt w=1u l=500n
+
+// 2nd-Order Tow-Thomas / Lossy-Integrator Gm-C Biquad
+// Stage 1: Integrator + Lossy Feedback (sets fc & Q)
+Xgm1 (vin_p vlp vbp vdd nb) gm_ota
+Xgm_q (vbp vcm vbp vdd nb) gm_ota
+C1 (vbp 0) capacitor c=20p
+
+// Stage 2: Second Integrator -> Lowpass Output
+Xgm2 (vbp vlp vlp vdd nb) gm_ota
+C2 (vlp 0) capacitor c=20p
+
+simulatorOptions options temp=27 tnom=27 reltol=1e-4 vabstol=1e-7
+dcOp dc
+ac_filt ac start=10 stop=10M dec=20
+save vlp vbp Vdd:p

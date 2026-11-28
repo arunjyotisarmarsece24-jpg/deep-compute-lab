@@ -1,0 +1,151 @@
+// ============================================================================
+// CORTEX-AMS45 // Mixed-Signal Closed-Loop Testbench (Xcelium AMS + Spectre)
+// Connects:
+//   - Digital Verilog RTL Core (`cortex_ams45_digital_top`: STDP + AER + IDAC Ctrl)
+//   - Analog/Verilog-A 6-bit Synaptic Weight IDAC (`synapse_idac_6bit_va`)
+//   - Analog/Verilog-A Sub-Vt DPI-LIF Neuron (`dpi_lif_neuron_va`)
+// Demonstrates true mixed-signal closed-loop STDP learning where digital
+// synaptic weights modulate analog DPI bias currents, driving analog LIF spikes
+// back into the digital AER arbiter and STDP engine!
+// ============================================================================
+`include "disciplines.vams"
+`timescale 1ns/1ps
+
+// Electrical-to-Logic / Logic-to-Electrical Mixed-Signal Bridge Wrapper
+module cortex_ams_top_tb;
+
+    reg        clk = 0;
+    reg        rst_n = 0;
+    reg        learn_en = 1;
+    reg        sleep_en = 1;
+    reg  [7:0] pre_spk_in = 8'd0;
+    reg        aer_ack = 0;
+
+    wire       aer_req;
+    wire [2:0] aer_addr;
+    wire [5:0] idac_ch0_code;
+    wire [47:0] weights_flat;
+    wire       ana_sleep;
+    wire       spi_cs_n, spi_sclk, spi_mosi, uart_tx, stdp_event_pulse;
+    wire [15:0] spike_count_out, ltp_count_out, ltd_count_out;
+
+    // Mixed-signal electrical nodes
+    electrical e_vdd, e_vss;
+    electrical e_pre0, e_sleep, e_iweight, e_vmem, e_ana_spk;
+    electrical e_b0, e_b1, e_b2, e_b3, e_b4, e_b5;
+
+    // Ideal Analog Supply Rails (0.8 V sub-threshold domain)
+    analog begin
+        V(e_vdd, e_vss) <+ 0.80;
+        V(e_vss)        <+ 0.0;
+        // Digital-to-Analog (L2E) drivers for 6-bit IDAC, pre_spk_in[0], ana_sleep
+        V(e_pre0, e_vss)  <+ transition(pre_spk_in[0] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_sleep, e_vss) <+ transition(ana_sleep ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b0, e_vss)    <+ transition(idac_ch0_code[0] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b1, e_vss)    <+ transition(idac_ch0_code[1] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b2, e_vss)    <+ transition(idac_ch0_code[2] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b3, e_vss)    <+ transition(idac_ch0_code[3] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b4, e_vss)    <+ transition(idac_ch0_code[4] ? 0.80 : 0.0, 0.0, 1n, 1n);
+        V(e_b5, e_vss)    <+ transition(idac_ch0_code[5] ? 0.80 : 0.0, 0.0, 1n, 1n);
+    end
+
+    // Analog-to-Digital (E2L) comparator sampling analog LIF spike output
+    reg ana_spk_dig = 0;
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) ana_spk_dig <= 1'b0;
+        else        ana_spk_dig <= (V(e_ana_spk, e_vss) > 0.40) ? 1'b1 : 1'b0;
+    end
+
+    // Instantiate Analog/Verilog-A 6-bit Synaptic Weight IDAC
+    synapse_idac_6bit_va u_ana_idac (
+        .code_b0 (e_b0),
+        .code_b1 (e_b1),
+        .code_b2 (e_b2),
+        .code_b3 (e_b3),
+        .code_b4 (e_b4),
+        .code_b5 (e_b5),
+        .iout    (e_iweight),
+        .gnd     (e_vss)
+    );
+
+    // Instantiate Analog/Verilog-A Sub-Vt DPI-LIF Neuron
+    dpi_lif_neuron_va u_ana_lif (
+        .pre_spk  (e_pre0),
+        .i_weight (e_iweight),
+        .sleep    (e_sleep),
+        .vmem_obs (e_vmem),
+        .spk_out  (e_ana_spk),
+        .vdd      (e_vdd),
+        .vss      (e_vss)
+    );
+
+    // Instantiate Digital ASIC RTL Core
+    cortex_ams45_digital_top #(
+        .CLK_FREQ_HZ(100_000_000),
+        .IDLE_SLEEP_CYCLES(16'd150),
+        .FRAME_DIV(500)
+    ) u_dig_soc (
+        .clk              (clk),
+        .rst_n            (rst_n),
+        .learn_en         (learn_en),
+        .sleep_en         (sleep_en),
+        .pre_spk_in       (pre_spk_in),
+        .post_spk_in      ({7'd0, ana_spk_dig}),
+        .aer_req          (aer_req),
+        .aer_ack          (aer_ack),
+        .aer_addr         (aer_addr),
+        .idac_ch0_code    (idac_ch0_code),
+        .weights_flat     (weights_flat),
+        .ana_sleep        (ana_sleep),
+        .spi_cs_n         (spi_cs_n),
+        .spi_sclk         (spi_sclk),
+        .spi_mosi         (spi_mosi),
+        .uart_tx          (uart_tx),
+        .stdp_event_pulse (stdp_event_pulse),
+        .spike_count_out  (spike_count_out),
+        .ltp_count_out    (ltp_count_out),
+        .ltd_count_out    (ltd_count_out)
+    );
+
+    always #5 clk = ~clk; // 100 MHz digital clock
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) aer_ack <= 1'b0;
+        else        aer_ack <= aer_req;
+    end
+
+    integer k;
+    initial begin
+        $dumpfile("ams_closed_loop.vcd");
+        $dumpvars(0, cortex_ams_top_tb);
+        $display("=== CORTEX-AMS45 Xcelium AMS Mixed-Signal Co-Simulation ===");
+        rst_n = 0;
+        #100;
+        rst_n = 1;
+        $display("[AMS INIT] t=%0t ch0_idac_code=%0d", $time, idac_ch0_code);
+
+        // Drive pre-synaptic pulse train for 3.5 us (every 80 ns, 30 ns wide)
+        for (k = 0; k < 42; k = k + 1) begin
+            pre_spk_in = 8'b0000_0001;
+            #30;
+            pre_spk_in = 8'b0000_0000;
+            #50;
+        end
+
+        $display("[AMS ACTIVE] t=%0t spikes=%0d ltp=%0d ltd=%0d ch0_idac_code=%0d",
+                 $time, spike_count_out, ltp_count_out, ltd_count_out, idac_ch0_code);
+
+        // Idle period to trigger MTCMOS sleep
+        #2000;
+        $display("[AMS SLEEP] t=%0t ana_sleep=%b spikes=%0d ch0_idac_code=%0d",
+                 $time, ana_sleep, spike_count_out, idac_ch0_code);
+
+        if (spike_count_out > 0 && idac_ch0_code > 6'd24 && ana_sleep === 1'b1) begin
+            $display("PASS: XCELIUM AMS CLOSED-LOOP MIXED-SIGNAL VERIFICATION PASSED!");
+        end else begin
+            $display("FAIL: AMS verification metrics out of range!");
+        end
+        $finish;
+    end
+
+endmodule

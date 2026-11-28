@@ -1,0 +1,55 @@
+// ============================================================================
+// CORTEX-AMS45 // Verilog-A Behavioral Model: Sub-Vt DPI-LIF Analog Neuron
+// Models:
+//   - Differential-Pair Integrator (DPI) exponential synaptic current
+//   - Leaky membrane capacitance Cmem = 250 fF, Vth = 0.42 V
+//   - Refractory dead-time & MTCMOS power-gating (`sleep`)
+// Note: All `ddt` operators sit unconditionally in the analog block per LRM.
+// ============================================================================
+`include "disciplines.vams"
+`include "constants.vams"
+
+module dpi_lif_neuron_va(pre_spk, i_weight, sleep, vmem_obs, spk_out, vdd, vss);
+    input  pre_spk, i_weight, sleep;
+    output vmem_obs, spk_out;
+    inout  vdd, vss;
+    electrical pre_spk, i_weight, sleep, vmem_obs, spk_out, vdd, vss;
+
+    parameter real c_mem     = 250e-15;
+    parameter real g_leak    = 25e-9;
+    parameter real v_th      = 0.42;
+    parameter real v_reset   = 0.02;
+    parameter real t_refract = 120e-9;
+    parameter real vdd_nom   = 0.80;
+
+    real isleep, in_refract, ipre, iw, g_clamp, spk_val, t_last_spk;
+
+    analog begin
+        @(initial_step) begin
+            t_last_spk = -1.0;
+        end
+
+        isleep     = (V(sleep, vss) > 0.4) ? 1.0 : 0.0;
+        in_refract = (($abstime - t_last_spk) < t_refract) ? 1.0 : 0.0;
+        ipre       = (V(pre_spk, vss) > 0.4) ? 1.0 : 0.0;
+        iw         = max(abs(I(i_weight, vss)), 100e-9);
+
+        @(cross(V(vmem_obs, vss) - v_th, +1)) begin
+            if (isleep < 0.5 && ($abstime - t_last_spk) >= t_refract) begin
+                t_last_spk = $abstime;
+            end
+        end
+
+        // Strong reset conductance during sleep or refractory dead-time; normal leak otherwise
+        g_clamp = (isleep > 0.5 || in_refract > 0.5) ? 1e-3 : g_leak;
+
+        // Unconditional KCL on membrane node (continuous differential equation)
+        I(vmem_obs, vss) <+ c_mem * ddt(V(vmem_obs, vss));
+        I(vmem_obs, vss) <+ g_clamp * (V(vmem_obs, vss) - v_reset);
+        I(vmem_obs, vss) <+ -10.0 * iw * ipre * (1.0 - isleep) * (1.0 - in_refract);
+
+        // Output 30ns digital-compatible spike pulse on firing
+        spk_val = (isleep < 0.5 && ($abstime - t_last_spk) < 35e-9 && ($abstime - t_last_spk) >= 0.0) ? vdd_nom : 0.0;
+        V(spk_out, vss) <+ transition(spk_val, 0.0, 2n, 2n);
+    end
+endmodule

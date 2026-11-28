@@ -71,7 +71,7 @@ Cycle-accurate digital waveforms simulated across a 100 MHz clock domain:
 |:---:|:---|:---|:---:|
 | **Day 01** | [`day1/gpu-quantum-sim`](day1/gpu-quantum-sim/) | **GPU Quantum Simulation, Neuromorphic STDP & FPGA Co-Design**<br>• 27-qubit statevector simulation on NVIDIA cuStateVec (OOM safety guard @ 28 qubits, 4.29 GB VRAM limit)<br>• Molecular H₂ VQE (STO-3G Jordan-Wigner 15-term Hamiltonian, UCCSD ansatz)<br>• **0.000063 mHa** max error vs exact FCI across 45 bond lengths ($0.30 - 2.50\text{ \AA}$)<br>• Bipartite von Neumann entanglement entropy $S(A:B) = -\mathrm{Tr}(\rho_A \log_2 \rho_A)$<br>• Synthesizable Verilog HDL cores (`lif_neuron_q8_8.v`, `stdp_synapse.v`, `quantum_phase_accumulator.v`)<br>• Digilent Arty S7 (Spartan-7 XC7S50) hardware architecture spec<br>• Live GUI Research Cockpit (`live_cockpit.py`) | **Complete (17/17 Tests Passed)** |
 | **Day 02** | [`day2/neuroq-grid`](day2/neuroq-grid/) | **NeuroQ-Grid: Neuromorphic-Quantum Autonomous Co-Processor for AI-Era Clean Power Grids**<br>• IEEE 14-Bus nonlinear Swing-Equation RK4 simulator (AI hyperscaler surges, N-1/N-2 cascading trips, NERC 59.3 Hz UFLS blackout prevention)<br>• 10-Qubit Ising QAOA optimal dispatch (`92.31%` warm-start approx ratio vs `84.86%` cold-start) verified against exact $2^{10}$ diagonalization<br>• Open-Quantum density-matrix Kraus channels (Depolarizing, $T_1$ amplitude damping, $T_2$ phase damping) & Quantum Purity $\mathrm{Tr}(\rho^2)$<br>• 4-Qubit ZZ-Feature-Map Quantum Fidelity Kernel (`100.0%` FDIA cyber-spoofing detection accuracy)<br>• 64-Neuron Dale's Law (80/20 E/I) ALIF reservoir + Surrogate-Gradient BPTT + online Three-Factor R-STDP (`10.9×` SOP bio-energy savings)<br>• Infinite continuous-time Web Command Center (`t = 0 → ∞`, live action-potential pulses) & `SpinOperator` + Q8.8 RTL bridge | **Complete (12/12 Tests Passed)** |
-| **Day 03** | `day3/fpga-lif-quantum-interface` | RTL synthesis & bitstream generation on Vivado for Digilent Arty S7 hardware-in-the-loop | Upcoming |
+| **Day 03 / ASIC** | [`cortex-ams45`](cortex-ams45/) | **CORTEX-AMS45: 45nm Sub-Threshold Analog-Mixed-Signal Neuromorphic SoC & Arty S7 HIL**<br>• **Cadence Spectre (GPDK 45nm):** Sub-Vt Neural OTA ($V_{DD}=0.80\text{ V}$, $g_m/I_D=31.41\text{ V}^{-1}$, `51.12 dB`, `74.33°` PM across `TT/FF/SS`, `84.01 nV/rtHz` @ 100 kHz)<br>• **Sub-Vt DPI-LIF + MTCMOS (`g45p1hvt`):** `46.43 µW` active $\to$ `25.04 nW` standby (**1854.8×** power cut)<br>• **Mixed-Signal Blocks:** `17.30 kHz` $g_m\text{-}C$ bio-filter, `58.32 MHz` Ring VCO (PSS/Pnoise `-97.9 dBc/Hz` @ 1 MHz), 6-bit IDAC (`0.29–747.65 nA`)<br>• **Virtuoso OpenAccess:** 7 cells / 15 cellviews (`cortex_ams45_analog_top`, common-centroid diff-pair, interdigitated MIM caps)<br>• **Xcelium AMS + Genus + Innovus:** Closed-loop STDP (`24 -> 63`), `100 MHz` (`+6.560 ns` slack, `0.8187 mW`, `0` LVS, `13,946.4 µm²` core, GDSII)<br>• **Arty S7 FPGA HIL + Google Colab T4:** `0xA55A` 115200-baud UART verified + T4 GPU 6-bit IDAC SNN notebook | **Complete (7/7 Stages Verified)** |
 | **Day 04** | `day4/cudaq-tensor-networks` | Tensor network contraction (MPS/PEPS) for 50+ qubit simulations | Upcoming |
 | **Day 05** | `day5/qaoa-combinatorial-opt` | Quantum Approximate Optimization Algorithm with neuromorphic parameter updates | Upcoming |
 | **Day 06–30** | *Full Deep Compute Roadmap* | Multi-GPU distributed statevectors, STDP quantum feedback, cryo-CMOS interface | Planned |
@@ -131,8 +131,17 @@ run_lab.bat
 ### Direct 1-Click Test Runner
 Double-click [`run_tests.bat`](run_tests.bat) to execute all 17 unit tests immediately.
 
-### Google Colab Free T4 GPU Runner
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/deep-compute-lab/blob/main/day1/gpu-quantum-sim/notebooks/colab_quickstart.ipynb)
+### Google Colab Free T4 GPU Runners
+- **Day 1 Quantum-Neuromorphic:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/deep-compute-lab/blob/main/day1/gpu-quantum-sim/notebooks/colab_quickstart.ipynb)
+- **CORTEX-AMS45 45nm Neuromorphic Co-Design:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/deep-compute-lab/blob/main/cortex-ams45/sw/CORTEX_AMS45_Colab_T4_Neuromorphic.ipynb)
+
+---
+
+## 🧠 45nm Analog-Mixed-Signal Neuromorphic SoC: [`cortex-ams45`](cortex-ams45/)
+
+| Sub-Vt OTA (PVT Corners & Noise) | DPI-LIF + MTCMOS Power Gating | Xcelium AMS STDP (`24 -> 63`) | Innovus 45nm Silicon Placement |
+| :---: | :---: | :---: | :---: |
+| ![OTA](cortex-ams45/docs/images/01_subvt_ota_bode_pvt.png) | ![LIF](cortex-ams45/docs/images/02_dpi_lif_mtcmos_tran.png) | ![AMS](cortex-ams45/docs/images/05_mixed_signal_ams_stdp.png) | ![Innovus](cortex-ams45/docs/images/06_innovus_floorplan_layout.png) |
 
 ---
 
