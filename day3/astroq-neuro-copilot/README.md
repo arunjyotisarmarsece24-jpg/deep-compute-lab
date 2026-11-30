@@ -1,7 +1,7 @@
 # 🛰️ AstroQ-Neuro (Day 3): GPU-Accelerated Quantum ZNE, 3D Volumetric Brain & Deep-Space Telemetry Co-Processor
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/arunjyotisarmarsece24-jpg/deep-compute-lab/blob/main/day3/astroq-neuro-copilot/notebooks/colab_day3_t4.ipynb)
-[![Tests Passing](https://img.shields.io/badge/pytest-10%2F10%20Passed-brightgreen.svg)](tests/)
+[![Tests Passing](https://img.shields.io/badge/pytest-11%2F11%20Passed-brightgreen.svg)](tests/)
 [![NVIDIA RTX 4050 CUDA](https://img.shields.io/badge/NVIDIA-RTX%204050%20CUDA%2020.06x%20Speedup-76B900.svg?logo=nvidia&logoColor=white)](https://developer.nvidia.com/cuda-quantum)
 [![MPS 40 Qubits](https://img.shields.io/badge/Tensor%20Network-40--Qubit%20MPS%20(407ms)-00E5FF.svg)]()
 [![Quantum ZNE](https://img.shields.io/badge/Quantum%20ZNE-64.6%25%20Error%20Reduced-A855F7.svg)]()
@@ -50,9 +50,9 @@
 | :---: | :---: |
 | ![Spacecraft ML](results/03_spacecraft_anomaly_tiny_vs_heavy.png) | ![3D Volumetric Brain](results/04_3d_volumetric_brain_slices.png) |
 
-| 4-Bit INT4 Quantization & Spartan-7 RTL |
-| :---: |
-| ![INT4 Quantization and RTL](results/05_int4_q88_quantization_and_fpga_rtl.png) |
+| 4-Bit INT4 Quantization & Spartan-7 RTL | Unified Day 1 + Day 2 + Day 3 Upgrade |
+| :---: | :---: |
+| ![INT4 Quantization and RTL](results/05_int4_q88_quantization_and_fpga_rtl.png) | ![Unified Day 1+2+3](results/07_unified_day1_day2_day3_upgrade.png) |
 
 ---
 

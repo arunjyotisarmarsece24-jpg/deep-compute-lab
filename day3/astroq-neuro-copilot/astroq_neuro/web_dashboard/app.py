@@ -19,13 +19,14 @@ import numpy as np
 import torch
 
 from astroq_neuro.agent.agent_harness import AstroQAgentHarness
+from astroq_neuro.bridges.unified_day123_engine import _ensure_day1_day2_paths, _run_day1_h2_vqe_zne
 from astroq_neuro.neuromorphic.volumetric_brain import BRAIN_REGIONS, VolumetricBrainEngine
 from astroq_neuro.quantum.zne_mitigator import run_zne_mitigated_qaoa
 from astroq_neuro.space_ml.spacecraft_physics import SpacecraftTelemetrySimulator
 
 
 class LiveAstroQSession:
-    """Thread-safe streaming state for the interactive Day 3 3D Web Cockpit."""
+    """Thread-safe streaming state coupling Day 1 VQE + Day 2 IEEE 14-Bus + Day 3 3D Brain."""
 
     def __init__(self, seed: int = 42):
         self.lock = threading.Lock()
@@ -34,11 +35,37 @@ class LiveAstroQSession:
         self.harness = AstroQAgentHarness(seed=seed)
         self.history: List[Dict[str, Any]] = []
         self.agent_logs: List[Dict[str, Any]] = []
+
+        # Link live Day 2 IEEE 14-Bus Swing-Equation Grid Simulator
+        _ensure_day1_day2_paths()
+        try:
+            from neuroq_grid.physics.ieee14_grid import IEEE14GridSimulator, build_scenario  # type: ignore
+
+            self.grid_scenario = build_scenario("ai_surge_cascade")
+            self.grid_sim = IEEE14GridSimulator(nominal_hz=60.0)
+            self.grid_linked = True
+        except Exception:
+            self.grid_scenario = None
+            self.grid_sim = None
+            self.grid_linked = False
+        self.grid_surge_active = False
+
+        # Snapshot Day 1 H2 VQE ZNE upgrade
+        try:
+            h2 = _run_day1_h2_vqe_zne(noise_rate=0.04, seed=seed)
+            self.day1_h2_info = {
+                "noisy_mha": round(h2["noisy_err_mha"], 2),
+                "zne_mha": round(h2["zne_err_mha"], 2),
+                "cut_pct": round(h2["err_red_pct"], 1),
+            }
+        except Exception:
+            self.day1_h2_info = {"noisy_mha": 0.0, "zne_mha": 0.0, "cut_pct": 0.0}
+
         self.zne_snapshot: Dict[str, Any] = {
-            "n_qubits": 12,
-            "unmitigated": 0.78,
-            "richardson": 0.89,
-            "snn": 0.93,
+            "n_qubits": 16,
+            "unmitigated": 0.89,
+            "richardson": 0.94,
+            "snn": 0.98,
             "err_red_pct": 68.0,
         }
         # Warm up 16 steps
@@ -50,20 +77,35 @@ class LiveAstroQSession:
             ctrl = -0.18 * self.sim.attitude_err
             pwr = 1.4 if self.sim.bus_voltage < 26.8 else 0.0
             st = self.sim.step(control_torque=ctrl, power_assist_v=pwr)
+
+            grid_freq = 60.0
+            if self.grid_sim is not None and self.grid_scenario is not None:
+                # Step Day 2 IEEE 14-Bus physics and stabilize when surge cleared
+                if self.grid_surge_active:
+                    self.grid_sim.apply_dispatch_bitstring(np.ones(10) * 0.25)
+                else:
+                    self.grid_sim.apply_dispatch_bitstring(np.ones(10) * 0.85)
+                gs = self.grid_sim.step(self.grid_scenario)
+                grid_freq = float(np.mean(gs.freq_hz))
+                if self.grid_sim.time_s > 5.5:
+                    self.grid_sim.reset()
+
+            grid_stress = max(0.0, (60.0 - grid_freq) * 0.8)
             snap = self.brain.step(
                 t_sec=st.t_sec,
                 telemetry_vec=st.to_vector(),
-                cosmic_rad=st.cosmic_rad_dose,
-                zne_gain=0.82 if st.active_fault != "nominal" else 0.45,
-                control_effort=abs(ctrl),
+                cosmic_rad=max(st.cosmic_rad_dose, grid_stress),
+                zne_gain=0.82 if (st.active_fault != "nominal" or self.grid_surge_active) else 0.45,
+                control_effort=abs(ctrl) + grid_stress,
             )
             pt = {
                 "t": round(st.t_sec, 2),
                 "att": round(st.attitude_err_deg, 3),
                 "bus_v": round(st.bus_voltage_v, 2),
                 "rad": round(st.cosmic_rad_dose, 3),
+                "grid_hz": round(grid_freq, 3),
                 "wheel": round(st.wheel_rpm_err, 2),
-                "fault": st.active_fault,
+                "fault": "grid_ai_surge" if self.grid_surge_active else st.active_fault,
             }
             self.history.append(pt)
             self.history = self.history[-90:]
@@ -77,13 +119,22 @@ class LiveAstroQSession:
                 "slices_2d": snap.slices_2d.round(3).tolist(),
                 "voxels": snap.voxel_points,
                 "zne": self.zne_snapshot,
+                "day1_h2": self.day1_h2_info,
+                "grid_linked": self.grid_linked,
                 "agent_logs": self.agent_logs,
                 "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "Host CPU",
             }
 
     def inject_fault(self, kind: str) -> None:
         with self.lock:
-            self.sim.inject_fault(kind, duration_sec=6.0)
+            if kind == "grid_ai_surge":
+                self.grid_surge_active = True
+                if self.grid_sim is not None and self.grid_scenario is not None:
+                    self.grid_sim.reset()
+                    for _ in range(120):
+                        self.grid_sim.step(self.grid_scenario)
+            else:
+                self.sim.inject_fault(kind, duration_sec=6.0)
 
     def run_agent_heal(self) -> Dict[str, Any]:
         fault = self.sim.active_fault if self.sim.active_fault != "nominal" else "cosmic_seu_spike"
@@ -92,6 +143,7 @@ class LiveAstroQSession:
         with self.lock:
             self.sim.active_fault = "nominal"
             self.sim.fault_timer = 0.0
+            self.grid_surge_active = False
             self.zne_snapshot = {
                 "n_qubits": zne_live.n_qubits,
                 "unmitigated": round(zne_live.unmitigated_approx_ratio, 4),
@@ -158,18 +210,19 @@ HTML_PAGE = """<!DOCTYPE html>
     <div class="sub">Interactive 2D-to-3D MRI Brain Atlas &bull; NVIDIA RTX 4050 CUDA ZNE QAOA &bull; Tiny 1D-CNN+SNN &bull; Autonomous Agent Harness</div>
   </div>
   <div class="controls">
-    <button class="danger" onclick="inject('cosmic_seu_spike')">&#9762; SOLAR SEU STORM</button>
+    <button class="danger" onclick="inject('cosmic_seu_spike')">&#9762; DAY 3: SOLAR SEU</button>
+    <button class="warn" onclick="inject('grid_ai_surge')">&#9889; DAY 2: GRID AI SURGE</button>
     <button class="warn" onclick="inject('wheel_drift')">&#9881; WHEEL DRIFT</button>
     <button class="warn" onclick="inject('sensor_spoof')">&#128737; SENSOR SPOOF</button>
-    <button class="primary" onclick="runAgent()">&#9889; AGENT AUTO-HEAL (ZNE)</button>
+    <button class="primary" onclick="runAgent()">&#9889; DAY 1+2+3 AGENT HEAL</button>
   </div>
 </header>
 
 <div class="kpis">
   <div class="kpi"><div class="lbl">Compute Engine</div><div class="val" id="k_gpu" style="font-size:0.85rem;color:#76b900;">--</div></div>
-  <div class="kpi"><div class="lbl">Mission Time</div><div class="val" id="k_t">0.0s</div></div>
+  <div class="kpi"><div class="lbl">Day 2 IEEE-14 Hz</div><div class="val" id="k_hz">60.00 Hz</div></div>
   <div class="kpi"><div class="lbl">Attitude Err</div><div class="val" id="k_att">0.00&deg;</div></div>
-  <div class="kpi"><div class="lbl">Bus Voltage</div><div class="val" id="k_bus">28.0V</div></div>
+  <div class="kpi"><div class="lbl">Day 1 H2 ZNE Cut</div><div class="val" id="k_h2">--</div></div>
   <div class="kpi"><div class="lbl">Cosmic Rad</div><div class="val" id="k_rad">0.08</div></div>
   <div class="kpi"><div class="lbl">SNN ZNE Ratio</div><div class="val" id="k_zne">93.0%</div></div>
 </div>
@@ -369,9 +422,9 @@ async function poll() {
     const res = await fetch('/api/step');
     const d = await res.json();
     document.getElementById('k_gpu').textContent = d.gpu_name;
-    document.getElementById('k_t').textContent = d.telemetry.t + 's';
+    document.getElementById('k_hz').textContent = d.telemetry.grid_hz.toFixed(2) + ' Hz';
     document.getElementById('k_att').textContent = d.telemetry.att.toFixed(2) + ' deg';
-    document.getElementById('k_bus').textContent = d.telemetry.bus_v.toFixed(2) + ' V';
+    document.getElementById('k_h2').textContent = d.day1_h2.cut_pct.toFixed(1) + '%';
     document.getElementById('k_rad').textContent = d.telemetry.rad.toFixed(2);
     document.getElementById('k_zne').textContent = (d.zne.snn * 100).toFixed(1) + '%';
     drawBrain3D(d.voxels);

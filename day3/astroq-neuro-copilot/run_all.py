@@ -26,6 +26,7 @@ from astroq_neuro.bridges.fpga_hil_bridge import (
     export_fpga_mem_and_verify_rtl,
     export_spacecraft_ising_spin_op,
 )
+from astroq_neuro.bridges.unified_day123_engine import run_unified_day123_upgrade
 from astroq_neuro.neuromorphic.quantization import evaluate_quantized_detector
 from astroq_neuro.quantum.cuda_quantum_engine import benchmark_cuda_vs_cpu
 from astroq_neuro.quantum.zne_mitigator import (
@@ -130,8 +131,17 @@ def main() -> None:
         f"Invariants={agent_rep.all_invariants_passed}"
     )
 
-    # 6. Publication Artifacts & JSON Summary
-    paths = generate_day3_artifacts(out_dir, cuda_points, zne_res, det_res, q_rep, fpga_res)
+    # 6. Unified Day 1 + Day 2 + Day 3 Cross-Day Upgrade
+    uni_res = run_unified_day123_upgrade(out_dir=out_dir, qaoa_steps=20, seed=42)
+    console.print(
+        f"[bold cyan]6. Unified Day 1+2+3 Upgrade:[/bold cyan] "
+        f"Day1 H2 Err {uni_res.h2_noisy_err_mha:.2f}->{uni_res.h2_zne_err_mha:.2f} mHa ({uni_res.h2_error_reduction_pct:.1f}% cut) | "
+        f"Day2->3 16q Coupled Grid+Space ZNE {uni_res.coupled_16q_noisy_ratio*100:.1f}%->{uni_res.coupled_16q_snn_zne_ratio*100:.1f}% | "
+        f"Day2 R-STDP INT4={uni_res.rstdp_int4_compression_x:.1f}x"
+    )
+
+    # 7. Publication Artifacts & JSON Summary
+    paths = generate_day3_artifacts(out_dir, cuda_points, zne_res, det_res, q_rep, fpga_res, uni_res=uni_res)
     summary = {
         "gpu_name": gpu_name,
         "cuda_scaling": [
@@ -180,6 +190,19 @@ def main() -> None:
             "detected_class": agent_rep.detected_class,
             "all_invariants_passed": agent_rep.all_invariants_passed,
             "attitude_recovered_deg": round(agent_rep.attitude_recovered_deg, 4),
+        },
+        "unified_day123_upgrade": {
+            "day1_linked": uni_res.day1_linked,
+            "day2_linked": uni_res.day2_linked,
+            "h2_noisy_err_mha": round(uni_res.h2_noisy_err_mha, 3),
+            "h2_zne_err_mha": round(uni_res.h2_zne_err_mha, 3),
+            "h2_error_reduction_pct": round(uni_res.h2_error_reduction_pct, 2),
+            "day2_grid_min_freq_hz": round(uni_res.day2_grid_min_freq_hz, 3),
+            "coupled_16q_noisy_ratio": round(uni_res.coupled_16q_noisy_ratio, 4),
+            "coupled_16q_richardson_ratio": round(uni_res.coupled_16q_richardson_ratio, 4),
+            "coupled_16q_snn_zne_ratio": round(uni_res.coupled_16q_snn_zne_ratio, 4),
+            "coupled_16q_error_reduction_pct": round(uni_res.coupled_16q_error_reduction_pct, 2),
+            "rstdp_int4_compression_x": round(uni_res.rstdp_int4_compression_x, 2),
         },
         "artifacts": {k: os.path.basename(v) for k, v in paths.items()},
     }

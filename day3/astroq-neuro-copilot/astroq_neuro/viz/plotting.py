@@ -13,6 +13,7 @@ import numpy as np
 
 from astroq_neuro.agent.agent_harness import AgentHarnessReport
 from astroq_neuro.bridges.fpga_hil_bridge import FPGAHILResult
+from astroq_neuro.bridges.unified_day123_engine import UnifiedDay123Result
 from astroq_neuro.neuromorphic.quantization import QuantizationReport
 from astroq_neuro.neuromorphic.volumetric_brain import BRAIN_REGIONS, VolumetricBrainEngine
 from astroq_neuro.quantum.cuda_quantum_engine import CUDABenchmarkPoint
@@ -363,6 +364,50 @@ def export_live_telemetry_gif(out_path: str, n_frames: int = 28) -> None:
     plt.close(fig)
 
 
+def plot_unified_day123_upgrade(uni: UnifiedDay123Result, out_path: str) -> None:
+    _style_dark()
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.9))
+
+    # Panel 1: Day 1 H2 VQE Error under Noise -> Day 3 ZNE Mitigation
+    errs = [uni.h2_noisy_err_mha, uni.h2_zne_err_mha]
+    b1 = ax1.bar(["Day 1 H2 VQE\n(Noisy NISQ)", "Day 1 + Day 3\n(ZNE Mitigated)"], errs, color=["#ff2e93", "#39ff14"])
+    for b, v in zip(b1, errs):
+        ax1.text(b.get_x() + b.get_width() / 2.0, v + max(errs) * 0.03, f"{v:.2f} mHa", ha="center", fontweight="bold")
+    ax1.set_ylim(0, max(errs) * 1.25)
+    ax1.set_ylabel("|E - E_FCI| Error (mHa)")
+    ax1.set_title(f"Day 1 H2 VQE Upgrade ({uni.h2_error_reduction_pct:.1f}% Reduced)", color="#00e5ff", fontweight="bold")
+    ax1.grid(True, axis="y", linestyle="--")
+
+    # Panel 2: Day 2 IEEE 14-Bus (10q) -> Day 3 Coupled Terrestrial-Orbital (16q) CUDA ZNE
+    ratios = [
+        uni.coupled_16q_noisy_ratio * 100.0,
+        uni.coupled_16q_richardson_ratio * 100.0,
+        uni.coupled_16q_snn_zne_ratio * 100.0,
+    ]
+    b2 = ax2.bar(["16q Coupled\nNoisy", "16q Coupled\nRichardson ZNE", "16q Coupled\nTiny SNN ZNE"], ratios, color=["#ff2e93", "#ffb300", "#39ff14"])
+    for b, v in zip(b2, ratios):
+        ax2.text(b.get_x() + b.get_width() / 2.0, v + 1.2, f"{v:.1f}%", ha="center", fontweight="bold")
+    ax2.set_ylim(0, 112)
+    ax2.set_ylabel("Approximation Ratio (%)")
+    ax2.set_title(f"Day 2->3 16q Grid+Space ({uni.coupled_16q_error_reduction_pct:.1f}% Err Cut)", color="#00e5ff", fontweight="bold")
+    ax2.grid(True, axis="y", linestyle="--")
+
+    # Panel 3: Day 2 R-STDP Weights -> Day 3 INT4 Compression & Spartan-7 RTL
+    sizes = [uni.rstdp_fp32_kib, uni.rstdp_int4_kib]
+    b3 = ax3.bar(["Day 2 R-STDP\n(FP32)", "Day 3 INT4\n(Spartan-7 .mem)"], sizes, color=["#00e5ff", "#a855f7"])
+    for b, v in zip(b3, sizes):
+        ax3.text(b.get_x() + b.get_width() / 2.0, v + max(sizes) * 0.03, f"{v:.2f} KiB", ha="center", fontweight="bold")
+    ax3.set_ylim(0, max(sizes) * 1.25)
+    ax3.set_ylabel("BRAM Footprint (KiB)")
+    ax3.set_title(f"R-STDP INT4 ({uni.rstdp_int4_compression_x:.1f}x) | Spikes={uni.rtl_spikes}", color="#00e5ff", fontweight="bold")
+    ax3.grid(True, axis="y", linestyle="--")
+
+    fig.suptitle("Unified Day 1 (H2 VQE) + Day 2 (IEEE 14-Bus R-STDP) + Day 3 (CUDA ZNE & INT4 RTL) Upgrade", color="#e2e8f0", fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=180, bbox_inches="tight")
+    plt.close(fig)
+
+
 def generate_day3_artifacts(
     out_dir: str,
     cuda_points: Sequence[CUDABenchmarkPoint],
@@ -370,6 +415,7 @@ def generate_day3_artifacts(
     det_res: DetectorBenchmarkResult,
     q_rep: QuantizationReport,
     fpga_res: FPGAHILResult,
+    uni_res: UnifiedDay123Result | None = None,
 ) -> Dict[str, str]:
     os.makedirs(out_dir, exist_ok=True)
     paths = {
@@ -386,4 +432,7 @@ def generate_day3_artifacts(
     plot_volumetric_brain_slices(paths["volumetric_brain"])
     plot_quantization_and_rtl(q_rep, fpga_res, paths["quant_rtl"])
     export_live_telemetry_gif(paths["live_gif"], n_frames=24)
+    if uni_res is not None:
+        paths["unified_day123"] = os.path.join(out_dir, "07_unified_day1_day2_day3_upgrade.png")
+        plot_unified_day123_upgrade(uni_res, paths["unified_day123"])
     return paths

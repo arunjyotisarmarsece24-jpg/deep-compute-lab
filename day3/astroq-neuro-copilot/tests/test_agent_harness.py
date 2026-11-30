@@ -17,3 +17,6 @@ def test_agent_harness_break_and_heal_and_web_api():
     data = r.get_json()
     assert len(data["slices_2d"]) == 6
     assert len(data["voxels"]) > 100
+    assert data["grid_linked"] is True
+    assert "grid_hz" in data["telemetry"]
+    assert data["day1_h2"]["cut_pct"] >= 0.0

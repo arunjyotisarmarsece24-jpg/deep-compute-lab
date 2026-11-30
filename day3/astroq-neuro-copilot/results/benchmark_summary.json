@@ -4,56 +4,56 @@
     {
       "n_qubits": 10,
       "hilbert_dim": 1024,
-      "cpu_ms": 13.418,
-      "gpu_ms": 60.282,
-      "speedup": 0.22,
-      "gpu_bandwidth_gbps": 0.01,
+      "cpu_ms": 12.644,
+      "gpu_ms": 43.396,
+      "speedup": 0.29,
+      "gpu_bandwidth_gbps": 0.02,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 12,
       "hilbert_dim": 4096,
-      "cpu_ms": 27.902,
-      "gpu_ms": 84.696,
-      "speedup": 0.33,
-      "gpu_bandwidth_gbps": 0.05,
+      "cpu_ms": 20.756,
+      "gpu_ms": 52.107,
+      "speedup": 0.4,
+      "gpu_bandwidth_gbps": 0.08,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 14,
       "hilbert_dim": 16384,
-      "cpu_ms": 56.856,
-      "gpu_ms": 48.523,
-      "speedup": 1.17,
-      "gpu_bandwidth_gbps": 0.42,
+      "cpu_ms": 61.147,
+      "gpu_ms": 60.64,
+      "speedup": 1.01,
+      "gpu_bandwidth_gbps": 0.33,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 16,
       "hilbert_dim": 65536,
-      "cpu_ms": 157.051,
-      "gpu_ms": 68.567,
-      "speedup": 2.29,
-      "gpu_bandwidth_gbps": 1.35,
+      "cpu_ms": 225.947,
+      "gpu_ms": 94.088,
+      "speedup": 2.4,
+      "gpu_bandwidth_gbps": 0.98,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 18,
       "hilbert_dim": 262144,
-      "cpu_ms": 373.65,
-      "gpu_ms": 66.557,
-      "speedup": 5.61,
-      "gpu_bandwidth_gbps": 6.24,
+      "cpu_ms": 935.191,
+      "gpu_ms": 89.657,
+      "speedup": 10.43,
+      "gpu_bandwidth_gbps": 4.63,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 20,
       "hilbert_dim": 1048576,
-      "cpu_ms": 1774.093,
-      "gpu_ms": 81.624,
-      "speedup": 21.73,
-      "gpu_bandwidth_gbps": 22.61,
-      "mps_40q_ms": 196.819
+      "cpu_ms": 1713.482,
+      "gpu_ms": 101.204,
+      "speedup": 16.93,
+      "gpu_bandwidth_gbps": 18.24,
+      "mps_40q_ms": 207.787
     }
   ],
   "zne_mitigation": {
@@ -91,12 +91,26 @@
     "all_invariants_passed": true,
     "attitude_recovered_deg": -0.0141
   },
+  "unified_day123_upgrade": {
+    "day1_linked": true,
+    "day2_linked": true,
+    "h2_noisy_err_mha": 110.409,
+    "h2_zne_err_mha": 14.958,
+    "h2_error_reduction_pct": 86.45,
+    "day2_grid_min_freq_hz": 59.302,
+    "coupled_16q_noisy_ratio": 0.8361,
+    "coupled_16q_richardson_ratio": 0.8361,
+    "coupled_16q_snn_zne_ratio": 0.9091,
+    "coupled_16q_error_reduction_pct": 0.68,
+    "rstdp_int4_compression_x": 8.0
+  },
   "artifacts": {
     "cuda_scaling": "01_cuda_20q_scaling_and_mps40.png",
     "zne_mitigation": "02_zne_error_mitigation_curves.png",
     "spacecraft_ml": "03_spacecraft_anomaly_tiny_vs_heavy.png",
     "volumetric_brain": "04_3d_volumetric_brain_slices.png",
     "quant_rtl": "05_int4_q88_quantization_and_fpga_rtl.png",
-    "live_gif": "06_astroq_live_3d_telemetry.gif"
+    "live_gif": "06_astroq_live_3d_telemetry.gif",
+    "unified_day123": "07_unified_day1_day2_day3_upgrade.png"
   }
 }
