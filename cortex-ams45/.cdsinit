@@ -1,0 +1,4 @@
+;; CORTEX-AMS45 // Virtuoso Initialization (.cdsinit)
+;; Enables license fallback so Schematic Editor XL / Layout XL check out cleanly
+envSetVal("license" "VSEL_UseNextLicense" 'string "always")
+printf("[CORTEX-AMS45] Virtuoso schematic license fallback enabled (VSEL_UseNextLicense -> always)\n")

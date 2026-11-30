@@ -1,0 +1,7 @@
+// ============================================================================
+// CORTEX-AMS45 // Cadence AMS Simulator Control File (Spectre + Xcelium)
+// ============================================================================
+simulator lang=spectre
+
+// Connect module / IE settings for 0.8V/1.0V mixed-signal boundary
+tran_ams tran stop=6u maxstep=5n

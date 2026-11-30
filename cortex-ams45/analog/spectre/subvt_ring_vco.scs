@@ -1,0 +1,52 @@
+// ============================================================================
+// CORTEX-AMS45 // Block A4: Current-Starved Sub-Threshold Ring VCO
+// Technology: Cadence GPDK 45nm (gpdk045) | VDD = 0.9 V
+// Purpose: Tunable neuromorphic Poisson clock & stochastic spike-rate modulator
+// Analyses:
+//   - Autonomous PSS + Pnoise (Phase noise at 1 MHz offset)
+//   - Vctrl sweep (0.35 V -> 0.85 V) characterizing Kvco & tuning range
+// ============================================================================
+simulator lang=spectre
+global 0
+
+include "/home/install/FOUNDRY/analog/45nm/models/spectre/gpdk045.scs" section=tt
+
+parameters vdd_val=0.90 vctrl_val=0.55
+
+Vdd (vdd 0) vsource dc=vdd_val
+Vctrl (vctrl 0) vsource dc=vctrl_val
+
+// Current-starving bias mirror
+Mctrl_n (nb vctrl 0 0) g45n1svt w=1u l=150n
+Mctrl_p (nb nb vdd vdd) g45p1svt w=2u l=150n
+
+// 5-Stage Current-Starved Inverter Ring (reliable oscillation across Vctrl)
+subckt cs_inv (in out vdd_s nb_n pb_p)
+    Mp_hdr (vp pb_p vdd_s vdd_s) g45p1svt w=1.2u l=120n
+    Mn_ftr (vn nb_n 0 0)         g45n1svt w=600n l=120n
+    Mp_inv (out in vp vdd_s)     g45p1svt w=600n l=60n
+    Mn_inv (out in vn 0)         g45n1svt w=300n l=60n
+ends cs_inv
+
+Xinv1 (n5 n1 vdd vctrl nb) cs_inv
+Xinv2 (n1 n2 vdd vctrl nb) cs_inv
+Xinv3 (n2 n3 vdd vctrl nb) cs_inv
+Xinv4 (n3 n4 vdd vctrl nb) cs_inv
+Xinv5 (n4 n5 vdd vctrl nb) cs_inv
+
+C1 (n1 0) capacitor c=20f
+C2 (n2 0) capacitor c=20f
+C3 (n3 0) capacitor c=20f
+C4 (n4 0) capacitor c=20f
+C5 (n5 0) capacitor c=20f
+
+simulatorOptions options temp=27 tnom=27 reltol=1e-4 vabstol=1e-7
+ic n1=0.0 n2=0.9 n3=0.0 n4=0.9 n5=0.0
+
+// Transient verification (startup & frequency check)
+tran_vco tran stop=200n maxstep=200p
+
+// Autonomous Oscillator PSS + Pnoise at nominal Vctrl=0.55 V (measured f0 ~ 58.3 MHz)
+pss_vco pss oscnode=n1 fund=58.3M harms=5 tstab=150n errpreset=moderate maxperiods=80 steadyratio=5e-3 oscic=lin saveinit=yes
+pnoise_vco (n1 0) pnoise start=10k stop=10M dec=10 sweeptype=relative relharmnum=1 maxsideband=5
+save n1 Vdd:p

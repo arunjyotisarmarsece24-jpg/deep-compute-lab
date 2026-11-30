@@ -1,0 +1,31 @@
+# Cadence & Simulation Temporary / Binary Artifacts
+*.raw/
+*.ahdlSimDB/
+*.cdslck
+*.history
+*.log*
+*.cmd*
+*.key
+*.diag
+xcelium.d/
+fv/
+innovus.dbg*
+scheduling_file.cts*
+.timing_file_*.tif.gz
+.rs_*.tstamp
+*.antenna.lef
+.cadence/
+__pycache__/
+*.pyc
+*.jou
+*.pb
+*.str
+*.dcp
+*.bit
+*.tmp
+timingReports/
+cadence_digital/reports/timingReports/
+# Keep curated deliverables: reports/*.rpt, outputs/*.v, outputs/*.sdc
+!cadence_digital/reports/*.rpt
+!cadence_digital/outputs/*.v
+!cadence_digital/outputs/*.sdc
