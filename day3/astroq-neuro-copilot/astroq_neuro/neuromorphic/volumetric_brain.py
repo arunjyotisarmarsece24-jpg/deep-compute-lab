@@ -1,13 +1,13 @@
-"""3D Volumetric Cortical Slice Brain & Spiking Region Activation Engine.
+"""3D Volumetric Cortical MRI-Slice Brain & Spiking Region Activation Engine.
 
-Inspired by interactive 2D-MRI-to-3D-brain reconstruction & region tracking:
-  - Builds a 6-slice 2D anatomical brain volume (24x24 per axial slice) inside an
-    explodable 3D cranial/spacecraft wireframe shell.
-  - Simulates 48 Leaky Integrate-and-Fire (LIF) neurons across 4 functional brain regions:
-      0: sensory_cortex      (Reaction-wheel & attitude telemetry encoder)
-      1: radiation_amygdala  (Cosmic radiation & bus-stress alarm region)
-      2: quantum_prefrontal  (QAOA phase-steering & ZNE error-mitigation planner)
-      3: motor_thruster      (Corrective attitude torque & power-bus stabilizer)
+Reconstructs a 3D volumetric brain from 6 high-resolution axial T1-weighted MRI-style
+slices (cortical gyri/sulci folds, skull rim, corpus callosum, butterfly lateral ventricles)
+inside an explodable 3D cranial shell, driven in real time by 48 Leaky Integrate-and-Fire
+(LIF) spiking neurons across 4 functional cortical regions:
+  0: sensory_cortex      (Reaction-wheel & attitude telemetry encoder)
+  1: radiation_amygdala  (Cosmic radiation & Day-2 grid stress alarm region)
+  2: quantum_prefrontal  (QAOA phase-steering & ZNE error-mitigation planner)
+  3: motor_thruster      (Corrective attitude torque & power-bus stabilizer)
 """
 
 from __future__ import annotations
@@ -36,18 +36,20 @@ REGION_COLORS: Dict[str, str] = {
 @dataclass
 class VolumetricBrainSnapshot:
     t_sec: float
-    slices_2d: np.ndarray          # (6, 24, 24) anatomical + live activation intensity
-    brain_mask: np.ndarray         # (6, 24, 24) boolean cortical tissue mask
+    slices_2d: np.ndarray          # (S, G, G) T1 MRI anatomy + functional activation
+    mri_anatomy: np.ndarray        # (S, G, G) pure grayscale T1 MRI anatomical slices [0..1]
+    activation_2d: np.ndarray      # (S, G, G) live neural fMRI activation overlay [0..1]
+    brain_mask: np.ndarray         # (S, G, G) boolean cortical tissue mask
     region_activations: Dict[str, float]
-    v_mem: np.ndarray              # (48,) membrane potentials
+    v_mem: np.ndarray              # (48,) membrane potentials (mV)
     spikes: np.ndarray             # (48,) binary spikes
-    voxel_points: List[Dict[str, float]]  # 3D cortical nodes for interactive Web/3D render
+    voxel_points: List[Dict[str, float]]  # 3D cortical + skull nodes for interactive 3D render
 
 
 class VolumetricBrainEngine:
-    """Reconstructs 3D brain activation from 6 axial 2D MRI-style slices driven by LIF spikes."""
+    """Reconstructs 3D cortical brain & fMRI activation from 6 axial T1 MRI slices."""
 
-    def __init__(self, n_slices: int = 6, grid_size: int = 24, seed: int = 42):
+    def __init__(self, n_slices: int = 6, grid_size: int = 48, seed: int = 42):
         self.n_slices = n_slices
         self.grid_size = grid_size
         self.n_regions = len(BRAIN_REGIONS)
@@ -65,55 +67,74 @@ class VolumetricBrainEngine:
         self._build_anatomical_atlas()
 
     def _build_anatomical_atlas(self) -> None:
-        """Build 6 axial 2D MRI-style slices (brain lobes, fissure, ventricles, region kernels)."""
+        """Build 6 realistic axial T1 MRI slices (skull, gyri/sulci, white matter, ventricles)."""
         S, G = self.n_slices, self.grid_size
         yy, xx = np.mgrid[0:G, 0:G]
-        nx = (xx - (G - 1) / 2.0) / (G / 2.0)  # [-1, 1] left-right
-        ny = (yy - (G - 1) / 2.0) / (G / 2.0)  # [-1, 1] posterior-anterior
+        nx = (xx - (G - 1) / 2.0) / (G / 2.0)
+        ny = (yy - (G - 1) / 2.0) / (G / 2.0)
+        theta = np.arctan2(ny, nx)
 
         self.brain_mask = np.zeros((S, G, G), dtype=bool)
         self.anatomy_base = np.zeros((S, G, G), dtype=np.float32)
         self.region_kernels = np.zeros((self.n_regions, S, G, G), dtype=np.float32)
 
-        # Region centers in normalized (nx, ny, nz) brain space
         centers = {
-            0: (0.0, -0.45, -0.25),   # sensory_cortex (posterior)
-            1: (0.28, -0.05, -0.45),  # radiation_amygdala (deep limbic)
-            2: (0.0, 0.48, 0.15),     # quantum_prefrontal (anterior frontal)
-            3: (-0.25, 0.05, 0.55),   # motor_thruster (superior motor)
+            0: (0.28, -0.44, -0.20),  # sensory_cortex (posterior temporal/parietal)
+            1: (0.20, -0.04, -0.42),  # radiation_amygdala (deep limbic)
+            2: (0.22, 0.46, 0.15),    # quantum_prefrontal (anterior frontal lobes)
+            3: (0.26, 0.06, 0.52),    # motor_thruster (superior motor strip)
         }
 
         for s_idx in range(S):
             nz = -0.75 + 1.5 * (s_idx / max(1, S - 1))
-            # Ellipsoid radius shrinks near top/bottom slices
-            z_scale = max(0.45, math_sqrt := np.sqrt(max(0.15, 1.0 - 0.65 * (nz ** 2))))
-            rx = 0.78 * z_scale
-            ry = 0.90 * z_scale
-            ell = (nx / rx) ** 2 + (ny / ry) ** 2
-            # Longitudinal fissure notch separating left & right hemispheres
-            fissure = (np.abs(nx) < 0.065) & (np.abs(ny) < 0.85 * ry)
-            mask = (ell <= 1.0) & (~fissure)
+            z_scale = float(max(0.48, np.sqrt(max(0.18, 1.0 - 0.62 * (nz ** 2)))))
+            rx = 0.74 * z_scale
+            ry = 0.88 * z_scale
+
+            # Organic cortical folding (gyri & sulci modulation around perimeter)
+            gyri_mod = 1.0 + 0.055 * np.cos(8.0 * theta + s_idx * 0.9) + 0.032 * np.sin(13.0 * theta - s_idx * 1.1)
+            ell = ((nx / (rx * gyri_mod)) ** 2) + ((ny / (ry * gyri_mod)) ** 2)
+            r_ell = np.sqrt(np.maximum(ell, 1e-6))
+
+            # Subtle skull outer bone ring (T1 bright cortical bone + dark CSF gap)
+            skull_ring = np.exp(-((r_ell - 1.11) ** 2) / 0.0025) * 0.42
+            mask = r_ell <= 1.0
             self.brain_mask[s_idx] = mask
 
-            # MRI-style cortical gray/white matter intensity
-            rim = np.exp(-((np.sqrt(np.maximum(ell, 1e-6)) - 0.82) ** 2) / 0.04)
-            core = 0.45 * np.exp(-ell / 0.45)
-            anat = (0.35 + 0.45 * rim + core) * mask.astype(np.float32)
-            self.anatomy_base[s_idx] = anat
+            # Cortical gray matter ribbon (outer 0.78..1.0) + internal white matter arborization
+            gray_ribbon = np.exp(-((r_ell - 0.88) ** 2) / 0.015) * 0.46
+            sulci_folds = 0.12 * np.sin(18.0 * nx + 5.0 * np.cos(6.0 * ny)) * np.cos(16.0 * ny + s_idx)
+            white_matter = 0.68 * np.exp(-ell / 0.52) + sulci_folds * np.exp(-ell / 0.8)
+
+            # Thin anatomical longitudinal fissure (subtle dark midline, interrupted by corpus callosum in Z=2..4)
+            fissure_w = 0.022 if G >= 36 else 0.045
+            has_cc = (1 <= s_idx <= 4) and (np.abs(ny) < 0.24 * z_scale)
+            fissure_mask = (np.abs(nx) < fissure_w) & (r_ell < 0.98) & np.logical_not(has_cc)
+
+            # Butterfly-shaped lateral ventricles in mid-axial slices (dark CSF)
+            ventricles = np.zeros_like(ell)
+            if 1 <= s_idx <= 4:
+                v_l = np.exp(-(((nx + 0.13 * z_scale) / 0.075) ** 2 + ((ny - 0.03 * z_scale + 0.14 * np.abs(nx)) / 0.20) ** 2))
+                v_r = np.exp(-(((nx - 0.13 * z_scale) / 0.075) ** 2 + ((ny - 0.03 * z_scale + 0.14 * np.abs(nx)) / 0.20) ** 2))
+                ventricles = 0.65 * np.maximum(v_l, v_r)
+
+            t1_brain = np.where(mask, np.clip(0.28 + gray_ribbon + white_matter - ventricles, 0.06, 0.96), 0.0)
+            t1_brain = np.where(fissure_mask, 0.06, t1_brain)
+            t1_slice = np.clip(t1_brain + skull_ring, 0.0, 1.0).astype(np.float32)
+            self.anatomy_base[s_idx] = t1_slice
 
             for r_idx, (cx, cy, cz) in centers.items():
-                # Mirror bilaterally for cortex/motor symmetry
                 d2_a = (nx - cx) ** 2 + (ny - cy) ** 2 + (nz - cz) ** 2
                 d2_b = (nx + cx) ** 2 + (ny - cy) ** 2 + (nz - cz) ** 2
-                k = 0.5 * (np.exp(-d2_a / 0.16) + np.exp(-d2_b / 0.16))
+                k = 0.55 * (np.exp(-d2_a / 0.11) + np.exp(-d2_b / 0.11))
                 self.region_kernels[r_idx, s_idx] = k * mask.astype(np.float32)
 
-        # Precompute sampled 3D cortical voxel points for fast interactive rendering
+        stride = max(2, G // 12)
         self._voxel_coords: List[Tuple[int, int, int, float, float, float, int]] = []
         for s_idx in range(S):
             nz = -0.75 + 1.5 * (s_idx / max(1, S - 1))
-            for y_idx in range(0, G, 2):
-                for x_idx in range(0, G, 2):
+            for y_idx in range(0, G, stride):
+                for x_idx in range(0, G, stride):
                     if self.brain_mask[s_idx, y_idx, x_idx]:
                         dom_reg = int(np.argmax(self.region_kernels[:, s_idx, y_idx, x_idx]))
                         self._voxel_coords.append(
@@ -128,23 +149,21 @@ class VolumetricBrainEngine:
         zne_gain: float,
         control_effort: float,
     ) -> VolumetricBrainSnapshot:
-        """Drive 48 LIF neurons from live spacecraft state & project spikes onto 3D MRI slices."""
+        """Drive 48 LIF neurons from live telemetry & project spikes onto 6 T1 MRI slices."""
         att_mag = float(abs(telemetry_vec[1]))
         wheel_mag = float(abs(telemetry_vec[0]))
         bus_err = float(abs(telemetry_vec[2]))
 
-        # Compute drive currents per functional brain region
         drives = np.array(
             [
-                3.5 + 14.0 * (att_mag + 0.6 * wheel_mag),          # sensory_cortex
+                3.5 + 14.0 * (att_mag + 0.6 * wheel_mag),                  # sensory_cortex
                 2.5 + 18.0 * max(0.0, cosmic_rad - 0.12) + 8.0 * bus_err,  # radiation_amygdala
-                3.8 + 11.0 * zne_gain + 6.0 * att_mag,             # quantum_prefrontal
-                3.2 + 13.0 * min(1.5, abs(control_effort) + att_mag),  # motor_thruster
+                3.8 + 11.0 * zne_gain + 6.0 * att_mag,                     # quantum_prefrontal
+                3.2 + 13.0 * min(1.5, abs(control_effort) + att_mag),      # motor_thruster
             ],
             dtype=np.float32,
         )
 
-        # Update 48 LIF neurons (12 per region with heterogeneous noise)
         i_syn = np.repeat(drives, self.neurons_per_region) + self.rng.normal(0.0, 1.4, self.n_neurons).astype(np.float32)
         v_next = self.v_rest + self.leak * (self.v_mem - self.v_rest) + i_syn
         spikes = (v_next >= self.v_thresh).astype(np.float32)
@@ -152,18 +171,19 @@ class VolumetricBrainEngine:
 
         inst_rates = spikes.reshape(self.n_regions, self.neurons_per_region).mean(axis=1)
         self.region_rates = 0.72 * self.region_rates + 0.28 * inst_rates
-        # Ensure readable dynamic range [0.05, 1.0]
         norm_act = np.clip(self.region_rates * 1.85 + 0.06 * drives / 15.0, 0.04, 1.0)
 
-        # Reconstruct 6 axial 2D MRI-style activation slices
-        slices = self.anatomy_base.copy()
+        activation_map = np.zeros_like(self.anatomy_base)
         for r_idx in range(self.n_regions):
-            slices += float(norm_act[r_idx]) * 1.25 * self.region_kernels[r_idx]
-        slices = np.clip(slices, 0.0, 1.5)
+            activation_map += float(norm_act[r_idx]) * self.region_kernels[r_idx]
+        activation_map = np.clip(activation_map, 0.0, 1.0)
+
+        combined = np.clip(self.anatomy_base + 0.75 * activation_map, 0.0, 1.4)
 
         voxel_points = []
         for s_idx, y_idx, x_idx, vx, vy, vz, dom_reg in self._voxel_coords:
-            act_val = float(slices[s_idx, y_idx, x_idx])
+            act_val = float(activation_map[s_idx, y_idx, x_idx])
+            anat_val = float(self.anatomy_base[s_idx, y_idx, x_idx])
             voxel_points.append(
                 {
                     "x": vx,
@@ -171,14 +191,16 @@ class VolumetricBrainEngine:
                     "z": vz,
                     "slice": float(s_idx),
                     "region": float(dom_reg),
-                    "intensity": act_val,
+                    "intensity": float(min(1.2, 0.25 * anat_val + 1.1 * act_val)),
                 }
             )
 
         reg_dict = {BRAIN_REGIONS[i]: float(norm_act[i]) for i in range(self.n_regions)}
         return VolumetricBrainSnapshot(
             t_sec=float(t_sec),
-            slices_2d=slices,
+            slices_2d=combined,
+            mri_anatomy=self.anatomy_base.copy(),
+            activation_2d=activation_map,
             brain_mask=self.brain_mask,
             region_activations=reg_dict,
             v_mem=self.v_mem.copy(),

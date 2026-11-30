@@ -15,8 +15,10 @@ def test_agent_harness_break_and_heal_and_web_api():
     r = client.get("/api/step")
     assert r.status_code == 200
     data = r.get_json()
-    assert len(data["slices_2d"]) == 6
+    assert len(data["mri_anatomy"]) == 6
+    assert len(data["activation_2d"]) == 6
     assert len(data["voxels"]) > 100
-    assert data["grid_linked"] is True
+    assert len(data["raster"]) > 10
+    assert data["grid"]["linked"] is True
     assert "grid_hz" in data["telemetry"]
     assert data["day1_h2"]["cut_pct"] >= 0.0

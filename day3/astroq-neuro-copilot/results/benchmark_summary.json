@@ -4,56 +4,56 @@
     {
       "n_qubits": 10,
       "hilbert_dim": 1024,
-      "cpu_ms": 12.644,
-      "gpu_ms": 43.396,
-      "speedup": 0.29,
+      "cpu_ms": 69.288,
+      "gpu_ms": 44.825,
+      "speedup": 1.55,
       "gpu_bandwidth_gbps": 0.02,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 12,
       "hilbert_dim": 4096,
-      "cpu_ms": 20.756,
-      "gpu_ms": 52.107,
-      "speedup": 0.4,
+      "cpu_ms": 35.104,
+      "gpu_ms": 54.798,
+      "speedup": 0.64,
       "gpu_bandwidth_gbps": 0.08,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 14,
       "hilbert_dim": 16384,
-      "cpu_ms": 61.147,
-      "gpu_ms": 60.64,
-      "speedup": 1.01,
-      "gpu_bandwidth_gbps": 0.33,
+      "cpu_ms": 67.454,
+      "gpu_ms": 57.153,
+      "speedup": 1.18,
+      "gpu_bandwidth_gbps": 0.35,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 16,
       "hilbert_dim": 65536,
-      "cpu_ms": 225.947,
-      "gpu_ms": 94.088,
-      "speedup": 2.4,
-      "gpu_bandwidth_gbps": 0.98,
+      "cpu_ms": 148.08,
+      "gpu_ms": 78.581,
+      "speedup": 1.88,
+      "gpu_bandwidth_gbps": 1.17,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 18,
       "hilbert_dim": 262144,
-      "cpu_ms": 935.191,
-      "gpu_ms": 89.657,
-      "speedup": 10.43,
-      "gpu_bandwidth_gbps": 4.63,
+      "cpu_ms": 499.458,
+      "gpu_ms": 172.979,
+      "speedup": 2.89,
+      "gpu_bandwidth_gbps": 2.4,
       "mps_40q_ms": null
     },
     {
       "n_qubits": 20,
       "hilbert_dim": 1048576,
-      "cpu_ms": 1713.482,
-      "gpu_ms": 101.204,
-      "speedup": 16.93,
-      "gpu_bandwidth_gbps": 18.24,
-      "mps_40q_ms": 207.787
+      "cpu_ms": 2271.599,
+      "gpu_ms": 183.596,
+      "speedup": 12.37,
+      "gpu_bandwidth_gbps": 10.05,
+      "mps_40q_ms": 416.555
     }
   ],
   "zne_mitigation": {

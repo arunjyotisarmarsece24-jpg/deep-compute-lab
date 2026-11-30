@@ -214,12 +214,14 @@ def plot_volumetric_brain_slices(out_path: str) -> None:
     ax3d.set_ylim(-1.2, 1.2)
     ax3d.set_zlim(-1.1, 1.1)
 
-    # Right: 6 axial 2D MRI-style activation slices + 2 region/spike panels
+    # Right: 6 axial 2D T1-MRI slices (grayscale anatomy + glowing neural fMRI overlay)
     for s_idx in range(6):
         r, c = divmod(s_idx, 3)
         ax = fig.add_subplot(gs[r, c + 1])
-        ax.imshow(snap.slices_2d[s_idx], cmap="inferno", vmin=0.0, vmax=1.35)
-        ax.set_title(f"Axial Slice Z={s_idx+1}/6", color="#e2e8f0", fontsize=8.5)
+        ax.imshow(snap.mri_anatomy[s_idx], cmap="gray", vmin=0.0, vmax=1.0)
+        act_overlay = np.ma.masked_where(snap.activation_2d[s_idx] < 0.08, snap.activation_2d[s_idx])
+        ax.imshow(act_overlay, cmap="plasma", alpha=0.78, vmin=0.05, vmax=0.85)
+        ax.set_title(f"T1 MRI Slice Z={s_idx+1}/6", color="#e2e8f0", fontsize=8.5)
         ax.axis("off")
 
     # Region activation bars
@@ -344,8 +346,10 @@ def export_live_telemetry_gif(out_path: str, n_frames: int = 28) -> None:
         ax3d.set_zlim(-1.0, 1.0)
         ax3d.set_title("3D Volumetric Brain", color="#00e5ff", fontweight="bold")
 
-        ax_slice.imshow(snap.slices_2d[idx % 6], cmap="inferno", vmin=0.0, vmax=1.35)
-        ax_slice.set_title(f"2D MRI Slice {(idx % 6)+1}/6 | Rad={frames_rad[idx][1][-1]:.2f}", color="#ffb300", fontweight="bold")
+        ax_slice.imshow(snap.mri_anatomy[idx % 6], cmap="gray", vmin=0.0, vmax=1.0)
+        act_ov = np.ma.masked_where(snap.activation_2d[idx % 6] < 0.08, snap.activation_2d[idx % 6])
+        ax_slice.imshow(act_ov, cmap="plasma", alpha=0.80, vmin=0.05, vmax=0.85)
+        ax_slice.set_title(f"T1 MRI + fMRI Z={(idx % 6)+1}/6 | Rad={frames_rad[idx][1][-1]:.2f}", color="#ffb300", fontweight="bold")
         ax_slice.axis("off")
 
         t_l, a_l = frames_att[idx]
