@@ -71,8 +71,8 @@ Cycle-accurate digital waveforms simulated across a 100 MHz clock domain:
 |:---:|:---|:---|:---:|
 | **Day 01** | [`day1/gpu-quantum-sim`](day1/gpu-quantum-sim/) | **GPU Quantum Simulation, Neuromorphic STDP & FPGA Co-Design**<br>• 27-qubit statevector simulation on NVIDIA cuStateVec (OOM safety guard @ 28 qubits, 4.29 GB VRAM limit)<br>• Molecular H₂ VQE (STO-3G Jordan-Wigner 15-term Hamiltonian, UCCSD ansatz)<br>• **0.000063 mHa** max error vs exact FCI across 45 bond lengths ($0.30 - 2.50\text{ \AA}$)<br>• Bipartite von Neumann entanglement entropy $S(A:B) = -\mathrm{Tr}(\rho_A \log_2 \rho_A)$<br>• Synthesizable Verilog HDL cores (`lif_neuron_q8_8.v`, `stdp_synapse.v`, `quantum_phase_accumulator.v`)<br>• Digilent Arty S7 (Spartan-7 XC7S50) hardware architecture spec<br>• Live GUI Research Cockpit (`live_cockpit.py`) | **Complete (17/17 Tests Passed)** |
 | **Day 02** | [`day2/neuroq-grid`](day2/neuroq-grid/) | **NeuroQ-Grid: Neuromorphic-Quantum Autonomous Co-Processor for AI-Era Clean Power Grids**<br>• IEEE 14-Bus nonlinear Swing-Equation RK4 simulator (AI hyperscaler surges, N-1/N-2 cascading trips, NERC 59.3 Hz UFLS blackout prevention)<br>• 10-Qubit Ising QAOA optimal dispatch (`92.31%` warm-start approx ratio vs `84.86%` cold-start) verified against exact $2^{10}$ diagonalization<br>• Open-Quantum density-matrix Kraus channels (Depolarizing, $T_1$ amplitude damping, $T_2$ phase damping) & Quantum Purity $\mathrm{Tr}(\rho^2)$<br>• 4-Qubit ZZ-Feature-Map Quantum Fidelity Kernel (`100.0%` FDIA cyber-spoofing detection accuracy)<br>• 64-Neuron Dale's Law (80/20 E/I) ALIF reservoir + Surrogate-Gradient BPTT + online Three-Factor R-STDP (`10.9×` SOP bio-energy savings)<br>• Infinite continuous-time Web Command Center (`t = 0 → ∞`, live action-potential pulses) & `SpinOperator` + Q8.8 RTL bridge | **Complete (12/12 Tests Passed)** |
-| **Day 03** | `day3/fpga-lif-quantum-interface` | RTL synthesis & bitstream generation on Vivado for Digilent Arty S7 hardware-in-the-loop | Upcoming |
-| **Day 04** | `day4/cudaq-tensor-networks` | Tensor network contraction (MPS/PEPS) for 50+ qubit simulations | Upcoming |
+| **Day 03** | [`day3/astroq-neuro-copilot`](day3/astroq-neuro-copilot/) | **AstroQ-Neuro: GPU-Accelerated Quantum ZNE, 3D Volumetric Brain & Deep-Space Telemetry Co-Processor**<br>• **RTX 4050 CUDA 20-Qubit Statevector (`21.73x` speedup, `81.62 ms` vs `1,774.09 ms` CPU, `22.6 GB/s`)** + **40-Qubit MPS Tensor Network (`196.82 ms`)** with VRAM OOM guard<br>• **16-Qubit Spacecraft QAOA Zero-Noise Extrapolation (ZNE)** via unitary gate-folding ($\lambda \in \{1, 3, 5\}$), Richardson & Exp ZNE + **Tiny SNN Compensator** (`93.43%` noisy $\to$ `100.0%` mitigated, `64.6%` error reduced) verified against exact $2^{16}$ spectrum<br>• **Deep-Space Spacecraft ML (`Tiny 1D-CNN+SNN` vs `Heavy MLP` + `4q Quantum Kernel`)**: `4,172` params hits **`100.0%` acc** (`35.7x` smaller than `148,804`-param MLP) + `100.0%` SEU vs Spoof separation<br>• **3D Volumetric Cortical Brain from 6 Axial 2D MRI Slices**: 48 LIF neurons across 4 regions inside an explodable 3D shell (`:5051`)<br>• **4-Bit INT4 (`8.0x`, `2.04 KiB`) & Q8.8 Quantization + Spartan-7 `.mem` RTL Bridge** (`quantized_synapse_mac.v`, `astroq_lif_zne_tb.v` verified via Icarus Verilog `iverilog`/`vvp`, `137` SpinOperator terms)<br>• **From-Scratch Tool-Calling Agent Harness**: `INSPECT -> BREAK -> DETECT -> MITIGATE -> VERIFY` closed-loop autonomous recovery (`-0.014°` attitude)<br>• **Google Colab Free T4 GPU + `iverilog` Notebook**: [`colab_day3_t4.ipynb`](day3/astroq-neuro-copilot/notebooks/colab_day3_t4.ipynb) | **Complete (10/10 Tests Passed)** |
+| **Day 04** | `day4/cudaq-tensor-networks` | Multi-GPU & high-bond-dimension MPS/PEPS tensor network contractions (building on Day 3's 40-qubit MPS) | Upcoming |
 | **Day 05** | `day5/qaoa-combinatorial-opt` | Quantum Approximate Optimization Algorithm with neuromorphic parameter updates | Upcoming |
 | **Day 06–30** | *Full Deep Compute Roadmap* | Multi-GPU distributed statevectors, STDP quantum feedback, cryo-CMOS interface | Planned |
 
@@ -110,6 +110,30 @@ python -m pytest -v
 python -m neuroq_grid.web_dashboard.app
 ```
 Open **`http://127.0.0.1:5050`** (or run `python run_all.py` / `run_lab.bat`).
+
+---
+
+## 🛰️ Day 3 Research Benchmark Artifacts: [`day3/astroq-neuro-copilot`](day3/astroq-neuro-copilot/)
+
+100% pure-software **NVIDIA RTX 4050 CUDA + 3D Volumetric MRI-Slice Brain + Zero-Noise Extrapolation (ZNE) + 4-Bit INT4 Quantization + Deep-Space Telemetry + Tool-Calling Agent Harness**:
+
+| Benchmark Artifact | Visualization | Description |
+| :---: | :---: | :--- |
+| **Live 3D Volumetric Brain & SEU Arrest (GIF)** | ![AstroQ-Neuro Live 3D](day3/astroq-neuro-copilot/results/06_astroq_live_3d_telemetry.gif) | Rotating 3D volumetric cortical brain, cycling 2D MRI slices, and live attitude recovery during a cosmic SEU radiation storm. |
+| **RTX 4050 CUDA 20q & MPS 40q Scaling** | ![CUDA 20q Scaling](day3/astroq-neuro-copilot/results/01_cuda_20q_scaling_and_mps40.png) | `21.73x` GPU speedup at 20 qubits (`81.62 ms` vs `1,774.09 ms` CPU, `22.6 GB/s`) + `196.82 ms` 40-qubit MPS tensor-network GHZ contraction. |
+| **16-Qubit ZNE & Tiny SNN Mitigation** | ![ZNE Mitigation](day3/astroq-neuro-copilot/results/02_zne_error_mitigation_curves.png) | Unitary gate-folding ($\lambda=1,3,5$), Richardson ZNE (`96.04%`), and Tiny SNN Compensator (`100.0%`, `64.6%` error reduced). |
+| **Spacecraft Tiny 1D-CNN+SNN & Quantum Kernel** | ![Spacecraft ML](day3/astroq-neuro-copilot/results/03_spacecraft_anomaly_tiny_vs_heavy.png) | `4,172`-param Tiny detector achieves `100.0%` accuracy (`35.7x` smaller than `148,804`-param Heavy MLP) + `100.0%` 4q Quantum Kernel audit. |
+| **3D Volumetric Brain & 6 Axial MRI Slices** | ![3D Brain Slices](day3/astroq-neuro-copilot/results/04_3d_volumetric_brain_slices.png) | 48 LIF neurons across 4 cortical regions projected onto 6 axial 2D MRI-style slices inside an explodable 3D shell. |
+| **4-Bit INT4 Quantization & Spartan-7 RTL** | ![INT4 and RTL](day3/astroq-neuro-copilot/results/05_int4_q88_quantization_and_fpga_rtl.png) | `8.0x` compression (`16.30 KiB` FP32 $\to$ `2.04 KiB` INT4 @ `100.0%` acc) + cycle-accurate `.mem` BRAM RTL verification. |
+
+### Day 3 Quickstart (Interactive 3D Volumetric Brain & Agent Cockpit)
+```powershell
+cd day3/astroq-neuro-copilot
+python -m pytest -v
+python run_all.py
+python -m astroq_neuro.web_dashboard.app
+```
+Open **`http://127.0.0.1:5051`** to orbit the 3D Volumetric Brain, slide 2D MRI slices, inject spacecraft faults, and trigger the Autonomous Agent Harness!
 
 ---
 

@@ -1,0 +1,102 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "cuda_scaling": [
+    {
+      "n_qubits": 10,
+      "hilbert_dim": 1024,
+      "cpu_ms": 13.418,
+      "gpu_ms": 60.282,
+      "speedup": 0.22,
+      "gpu_bandwidth_gbps": 0.01,
+      "mps_40q_ms": null
+    },
+    {
+      "n_qubits": 12,
+      "hilbert_dim": 4096,
+      "cpu_ms": 27.902,
+      "gpu_ms": 84.696,
+      "speedup": 0.33,
+      "gpu_bandwidth_gbps": 0.05,
+      "mps_40q_ms": null
+    },
+    {
+      "n_qubits": 14,
+      "hilbert_dim": 16384,
+      "cpu_ms": 56.856,
+      "gpu_ms": 48.523,
+      "speedup": 1.17,
+      "gpu_bandwidth_gbps": 0.42,
+      "mps_40q_ms": null
+    },
+    {
+      "n_qubits": 16,
+      "hilbert_dim": 65536,
+      "cpu_ms": 157.051,
+      "gpu_ms": 68.567,
+      "speedup": 2.29,
+      "gpu_bandwidth_gbps": 1.35,
+      "mps_40q_ms": null
+    },
+    {
+      "n_qubits": 18,
+      "hilbert_dim": 262144,
+      "cpu_ms": 373.65,
+      "gpu_ms": 66.557,
+      "speedup": 5.61,
+      "gpu_bandwidth_gbps": 6.24,
+      "mps_40q_ms": null
+    },
+    {
+      "n_qubits": 20,
+      "hilbert_dim": 1048576,
+      "cpu_ms": 1774.093,
+      "gpu_ms": 81.624,
+      "speedup": 21.73,
+      "gpu_bandwidth_gbps": 22.61,
+      "mps_40q_ms": 196.819
+    }
+  ],
+  "zne_mitigation": {
+    "n_qubits": 16,
+    "unmitigated_ratio": 0.9343,
+    "richardson_ratio": 0.9604,
+    "snn_ratio": 1.0,
+    "ideal_ratio": 0.9536,
+    "error_reduction_pct": 64.56
+  },
+  "spacecraft_ml": {
+    "tiny_params": 4172,
+    "heavy_params": 148804,
+    "param_reduction_x": 35.67,
+    "tiny_accuracy": 1.0,
+    "heavy_accuracy": 1.0,
+    "tiny_f1_macro": 1.0,
+    "quantum_kernel_seu_vs_spoof_acc": 1.0
+  },
+  "quantization_and_fpga": {
+    "fp32_kib": 16.297,
+    "q8_8_kib": 8.148,
+    "int4_kib": 2.037,
+    "fp32_accuracy": 1.0,
+    "q8_8_accuracy": 1.0,
+    "int4_accuracy": 1.0,
+    "int4_sqnr_db": 20.87,
+    "rtl_total_spikes": 7,
+    "mac_bit_exact_match": true,
+    "day1_spin_terms": 137
+  },
+  "agent_harness": {
+    "fault_injected": "cosmic_seu_spike",
+    "detected_class": "cosmic_seu_spike",
+    "all_invariants_passed": true,
+    "attitude_recovered_deg": -0.0141
+  },
+  "artifacts": {
+    "cuda_scaling": "01_cuda_20q_scaling_and_mps40.png",
+    "zne_mitigation": "02_zne_error_mitigation_curves.png",
+    "spacecraft_ml": "03_spacecraft_anomaly_tiny_vs_heavy.png",
+    "volumetric_brain": "04_3d_volumetric_brain_slices.png",
+    "quant_rtl": "05_int4_q88_quantization_and_fpga_rtl.png",
+    "live_gif": "06_astroq_live_3d_telemetry.gif"
+  }
+}

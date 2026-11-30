@@ -1,23 +1,37 @@
 @echo off
-title Deep Compute Lab - Unit Tests Runner
+title Deep Compute Lab - Full Multi-Day Test Suite (Day 1 + Day 2 + Day 3)
 color 0A
-cd /d "%~dp0\day1\gpu-quantum-sim"
 cls
 echo ===============================================================================
-echo            DEEP COMPUTE LAB - RUNNING COMPLETE TEST SUITE (PYTEST)
+echo       DEEP COMPUTE LAB - RUNNING FULL REPO TEST SUITE (DAY 1 + DAY 2 + DAY 3)
 echo ===============================================================================
-echo Working Directory: %CD%
-echo Python:
-python --version
 echo.
-echo Running 14 Unit Tests (GHZ Bitstrings, 15-term Pauli H2, VQE Chemical Accuracy, Memory Guard)...
-echo -------------------------------------------------------------------------------
-pytest tests/ -v
-echo -------------------------------------------------------------------------------
-if %ERRORLEVEL% equ 0 (
-    echo [SUCCESS] ALL TESTS PASSED! Research verification complete.
-) else (
-    echo [FAILED] Some tests encountered an issue. Please review the output above.
-)
+echo [1/3] Running Day 1 Tests (gpu-quantum-sim)...
+cd /d "%~dp0\day1\gpu-quantum-sim"
+python -m pytest tests/ -v
+if %ERRORLEVEL% neq 0 goto FAIL
+
 echo.
+echo [2/3] Running Day 2 Tests (neuroq-grid)...
+cd /d "%~dp0\day2\neuroq-grid"
+python -m pytest -v
+if %ERRORLEVEL% neq 0 goto FAIL
+
+echo.
+echo [3/3] Running Day 3 Tests (astroq-neuro-copilot)...
+cd /d "%~dp0\day3\astroq-neuro-copilot"
+python -m pytest -v
+if %ERRORLEVEL% neq 0 goto FAIL
+
+echo.
+echo ===============================================================================
+echo [SUCCESS] ALL DAY 1 + DAY 2 + DAY 3 TESTS PASSED!
+echo ===============================================================================
 pause
+exit /b 0
+
+:FAIL
+echo.
+echo [FAILED] A test suite encountered an error. Review output above.
+pause
+exit /b 1

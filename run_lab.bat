@@ -22,12 +22,18 @@ echo    [6] Run Full H2 VQE Molecular Potential Energy Sweep (45 bond distances)
 echo    [7] Run Quick Verification Benchmark (^< 2 min test)
 echo    [8] Print Live Benchmark Metrics Summary
 echo.
+echo  [DAY 2 & DAY 3 AUTONOMOUS CO-PROCESSORS]
+echo    [11] Day 2: Launch NeuroQ-Grid Infinite Web Cockpit (http://127.0.0.1:5050)
+echo    [12] Day 3: Launch AstroQ-Neuro 3D Volumetric Brain Cockpit (http://127.0.0.1:5051)
+echo    [13] Day 3: Run RTX 4050 CUDA 20q + ZNE + Space ML Benchmark (run_all.py)
+echo    [14] Run ALL Tests (Day 1 + Day 2 + Day 3)
+echo.
 echo  [GIT & REPOSITORY OPERATIONS]
 echo    [9] Commit & Push Everything to GitHub (origin/main)
 echo    [10] Exit
 echo.
 echo ===============================================================================
-set /p choice="Select an option (1-10): "
+set /p choice="Select an option (1-14): "
 
 if "%choice%"=="1" goto RUN_COCKPIT
 if "%choice%"=="2" goto RUN_GIF
@@ -39,6 +45,10 @@ if "%choice%"=="7" goto RUN_QUICK
 if "%choice%"=="8" goto RUN_METRICS
 if "%choice%"=="9" goto RUN_PUSH
 if "%choice%"=="10" goto EXIT
+if "%choice%"=="11" goto RUN_DAY2
+if "%choice%"=="12" goto RUN_DAY3_WEB
+if "%choice%"=="13" goto RUN_DAY3_ALL
+if "%choice%"=="14" goto RUN_ALL_TESTS
 
 echo Invalid choice. Please try again.
 pause
@@ -134,6 +144,39 @@ git commit -m "feat: Add Live Neuromorphic-Quantum Cockpit, animated telemetry G
 git push origin main
 echo.
 pause
+goto MENU
+
+:RUN_DAY2
+cls
+echo [DEEP COMPUTE LAB] Launching Day 2 NeuroQ-Grid Cockpit (http://127.0.0.1:5050)...
+cd /d "%~dp0\day2\neuroq-grid"
+start http://127.0.0.1:5050
+python -m neuroq_grid.web_dashboard.app
+cd /d "%~dp0"
+pause
+goto MENU
+
+:RUN_DAY3_WEB
+cls
+echo [DEEP COMPUTE LAB] Launching Day 3 AstroQ-Neuro 3D Volumetric Brain Cockpit (http://127.0.0.1:5051)...
+cd /d "%~dp0\day3\astroq-neuro-copilot"
+start http://127.0.0.1:5051
+python -m astroq_neuro.web_dashboard.app
+cd /d "%~dp0"
+pause
+goto MENU
+
+:RUN_DAY3_ALL
+cls
+echo [DEEP COMPUTE LAB] Running Day 3 RTX 4050 CUDA 20q, ZNE, Space ML & 3D Brain Suite...
+cd /d "%~dp0\day3\astroq-neuro-copilot"
+python run_all.py
+cd /d "%~dp0"
+pause
+goto MENU
+
+:RUN_ALL_TESTS
+call "%~dp0\run_tests.bat"
 goto MENU
 
 :EXIT
