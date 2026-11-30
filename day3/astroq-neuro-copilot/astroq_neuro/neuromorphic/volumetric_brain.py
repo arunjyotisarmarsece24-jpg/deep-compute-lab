@@ -129,16 +129,31 @@ class VolumetricBrainEngine:
                 k = 0.55 * (np.exp(-d2_a / 0.11) + np.exp(-d2_b / 0.11))
                 self.region_kernels[r_idx, s_idx] = k * mask.astype(np.float32)
 
-        stride = max(2, G // 12)
+        # Build dense anatomical 3D cortical surface & deep-region points for 3D brain render
         self._voxel_coords: List[Tuple[int, int, int, float, float, float, int]] = []
-        for s_idx in range(S):
-            nz = -0.75 + 1.5 * (s_idx / max(1, S - 1))
-            for y_idx in range(0, G, stride):
-                for x_idx in range(0, G, stride):
-                    if self.brain_mask[s_idx, y_idx, x_idx]:
+        n_z_layers = 14
+        for z_i in range(n_z_layers):
+            nz = -0.82 + 1.64 * (z_i / (n_z_layers - 1))
+            s_idx = min(S - 1, int(round((z_i / (n_z_layers - 1)) * (S - 1))))
+            z_scale = float(max(0.38, np.sqrt(max(0.12, 1.0 - 0.72 * (nz ** 2)))))
+            # Anatomical brain silhouette: wider temporal/parietal rear, tapered frontal, midline fissure pinch
+            for y_idx in range(0, G, 3):
+                for x_idx in range(0, G, 3):
+                    vx = float(nx[y_idx, x_idx])
+                    vy = float(ny[y_idx, x_idx])
+                    # Longitudinal fissure separation in superior/middle cortex
+                    if abs(vx) < 0.055 and nz > -0.25:
+                        continue
+                    # Slight temporal lobe flare & frontal taper
+                    taper = 1.0 - 0.14 * max(0.0, vy)
+                    ell_3d = (vx / (0.76 * z_scale * taper)) ** 2 + (vy / (0.92 * z_scale)) ** 2
+                    # Keep cortical shell (0.42 <= ell <= 1.0) + core limbic nodes for clean 3D depth
+                    if 0.38 <= ell_3d <= 1.0 or (ell_3d < 0.25 and abs(nz) < 0.45):
+                        # Subtle organic gyral jitter in 3D coordinates so it looks sculpted, not a rigid grid
+                        gyri_z = 0.03 * np.sin(8.0 * vx + 6.0 * vy)
                         dom_reg = int(np.argmax(self.region_kernels[:, s_idx, y_idx, x_idx]))
                         self._voxel_coords.append(
-                            (s_idx, y_idx, x_idx, float(nx[y_idx, x_idx]), float(ny[y_idx, x_idx]), float(nz), dom_reg)
+                            (s_idx, y_idx, x_idx, vx, vy, float(nz + gyri_z), dom_reg)
                         )
 
     def step(

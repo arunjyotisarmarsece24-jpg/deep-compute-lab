@@ -485,42 +485,108 @@ function drawTelemetry(hist) {
   ctx.fillText('Cyan: Spacecraft Attitude | Pink: Cosmic SEU | Green: Day 2 Grid Hz', 10, 14);
 }
 
-function drawBrain3D(voxels) {
+function drawBrain3D(voxels, regions) {
   const ctx = c3d.getContext('2d');
   const w = c3d.width, h = c3d.height;
   ctx.clearRect(0, 0, w, h);
-  if (document.getElementById('autoOrbit').checked && !dragging) yaw += 0.025;
+  if (document.getElementById('autoOrbit').checked && !dragging) yaw += 0.022;
   const explode = parseFloat(document.getElementById('explodeSlider').value);
   const selSlice = parseInt(document.getElementById('sliceSel').value);
 
-  ctx.strokeStyle = 'rgba(0, 229, 255, 0.20)'; ctx.lineWidth = 1;
-  for (let lat = -0.8; lat <= 0.81; lat += 0.4) {
+  // 1. Explodable Anatomical 3D Cranial Skull Plates (Left/Right Parietal + Frontal + Occipital)
+  const skullPlates = [
+    {dx: -1, dy: 0, dz: 0.2, x0: -0.95, x1: -0.08, col: 'rgba(148, 163, 184, 0.30)'},
+    {dx: 1,  dy: 0, dz: 0.2, x0: 0.08,  x1: 0.95,  col: 'rgba(148, 163, 184, 0.30)'},
+  ];
+  skullPlates.forEach(pl => {
+    ctx.strokeStyle = pl.col;
+    ctx.lineWidth = 1.0;
+    const ox = pl.dx * explode * 0.85, oz = pl.dz * explode * 0.45;
+    for (let phi = -0.9; phi <= 0.95; phi += 0.35) {
+      ctx.beginPath();
+      let first = true;
+      for (let t = 0; t <= 1.01; t += 0.1) {
+        const vx = pl.x0 + (pl.x1 - pl.x0) * t;
+        const rMax = Math.sqrt(Math.max(0.05, 1.15 - phi * phi));
+        const vy = rMax * Math.sin(t * Math.PI) * (phi > 0 ? 1.05 : 0.95);
+        const [px, py] = proj(vx + ox, vy * (vx < 0 ? 1 : 1) * 0.95, phi + oz, w, h, 96);
+        if (first) { ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    // Cranial sagittal rib
     ctx.beginPath();
-    const r = Math.sqrt(Math.max(0.1, 1 - lat * lat)) * (1.06 + explode * 0.55);
-    for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.25) {
-      const [px, py] = proj(r * Math.cos(a), r * Math.sin(a), lat * (1 + explode * 0.6), w, h, 92);
+    for (let a = -Math.PI * 0.65; a <= Math.PI * 0.85; a += 0.15) {
+      const side = pl.dx * 0.52;
+      const [px, py] = proj(side + ox, 1.02 * Math.cos(a), 0.96 * Math.sin(a) + oz, w, h, 96);
+      if (a <= -Math.PI * 0.64) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  });
+
+  // 2. White-Matter Connectome Neural Fiber Tracts connecting the 4 functional regions
+  const regCenters = [
+    [0.25, -0.45, -0.18], [-0.25, -0.45, -0.18],
+    [0.18, -0.04, -0.40], [-0.18, -0.04, -0.40],
+    [0.20, 0.48, 0.15],   [-0.20, 0.48, 0.15],
+    [0.24, 0.06, 0.52],   [-0.24, 0.06, 0.52],
+  ];
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < regCenters.length; i += 2) {
+    for (let j = i + 2; j < regCenters.length; j += 2) {
+      const [x1, y1] = proj(...regCenters[i], w, h, 96);
+      const [x2, y2] = proj(...regCenters[j], w, h, 96);
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const [x3, y3] = proj(...regCenters[i + 1], w, h, 96);
+      const [x4, y4] = proj(...regCenters[j + 1], w, h, 96);
+      ctx.beginPath(); ctx.moveTo(x3, y3); ctx.lineTo(x4, y4); ctx.stroke();
+    }
+  }
+
+  // 3. Highlight active 3D Axial MRI Cutting Plane when user selects a slice
+  if (selSlice >= 0) {
+    const zPlane = -0.75 + 1.5 * (selSlice / 5.0);
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.2) {
+      const [px, py] = proj(0.85 * Math.cos(a), 0.98 * Math.sin(a), zPlane, w, h, 96);
       if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
   }
 
+  // 4. Depth-sorted sculpted 3D cortical surface & deep fMRI voxels
   const projected = voxels.map(v => {
-    const zOff = v.z * (1 + explode * 0.85);
-    const [px, py, depth] = proj(v.x, v.y, zOff, w, h, 92);
+    const hemiSep = (v.x >= 0 ? 1 : -1) * explode * 0.12;
+    const [px, py, depth] = proj(v.x + hemiSep, v.y, v.z, w, h, 96);
     return { px, py, depth, v };
   }).sort((a, b) => a.depth - b.depth);
 
   const regCols = [[0, 229, 255], [255, 46, 147], [168, 85, 247], [57, 255, 20]];
   for (const p of projected) {
     const sl = Math.round(p.v.slice);
-    const dim = (selSlice >= 0 && sl !== selSlice) ? 0.14 : 1.0;
+    const dim = (selSlice >= 0 && sl !== selSlice) ? 0.16 : 1.0;
     const inten = Math.min(1.2, p.v.intensity);
     const col = regCols[Math.round(p.v.region)] || [0, 229, 255];
-    const alpha = Math.min(0.95, (0.20 + 0.72 * inten) * dim);
-    const rad = (1.9 + 2.8 * inten) * (selSlice === sl ? 1.35 : 1.0);
+    const alpha = Math.min(0.95, (0.28 + 0.65 * inten) * dim);
+    const rad = (1.8 + 2.4 * inten) * (selSlice === sl ? 1.35 : 1.0);
     ctx.fillStyle = `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${alpha})`;
     ctx.beginPath(); ctx.arc(p.px, p.py, rad, 0, Math.PI * 2); ctx.fill();
   }
+
+  // Live Region Legend overlay inside 3D Brain view
+  const labels = [
+    ['Sensory', (regions?.sensory_cortex || 0) * 100, '#00e5ff'],
+    ['Rad-Amyg', (regions?.radiation_amygdala || 0) * 100, '#ff2e93'],
+    ['Q-Prefront', (regions?.quantum_prefrontal || 0) * 100, '#a855f7'],
+    ['Motor', (regions?.motor_thruster || 0) * 100, '#39ff14'],
+  ];
+  labels.forEach((lb, idx) => {
+    ctx.fillStyle = lb[2]; ctx.font = 'bold 10px monospace';
+    ctx.fillText(`${lb[0]} ${lb[1].toFixed(0)}%`, 10, 18 + idx * 14);
+  });
 }
 
 function drawSlices2D(mri, act) {
@@ -694,7 +760,7 @@ async function poll() {
 
     drawDigitalTwin(d);
     drawTelemetry(d.history);
-    drawBrain3D(d.voxels);
+    drawBrain3D(d.voxels, d.regions);
     drawSlices2D(d.mri_anatomy, d.activation_2d);
     drawSNNPanel(d);
     drawQuantumPanel(d);
