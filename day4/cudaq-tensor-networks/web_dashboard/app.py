@@ -30,7 +30,7 @@ from mps_engine import (
 )
 from run_day4 import benchmark_50q_ghz, benchmark_area_vs_volume_law
 
-HTML = """<!DOCTYPE html>
+HTML = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />

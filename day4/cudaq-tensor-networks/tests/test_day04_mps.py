@@ -73,6 +73,7 @@ def test_day4_web_dashboard_endpoints() -> None:
     r_home = client.get("/")
     assert r_home.status_code == 200
     assert b"deep-compute-lab Day 04" in r_home.data
+    assert b'+"\\n"' in r_home.data or b'\\n"' in r_home.data
 
     r_ghz = client.post("/api/run/ghz")
     assert r_ghz.status_code == 200
