@@ -20,5 +20,6 @@
 ```powershell
 cd day4/cudaq-tensor-networks
 python run_day4.py
+python web_dashboard/app.py   # Open http://127.0.0.1:5052
 python -m pytest -v
 ```

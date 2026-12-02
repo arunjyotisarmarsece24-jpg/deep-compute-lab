@@ -148,6 +148,12 @@ Breaking the 27-qubit dense statevector VRAM wall with a **Canonical Matrix Prod
 | **50-Qubit TFIM TEBD & Entanglement (GIF)** | ![Day 4 50-Qubit MPS Live](day4/cudaq-tensor-networks/results/02_day4_mps_50q_live.gif) | Live step-by-step 50-qubit TFIM ground-state energy descent onto the exact thermodynamic limit + 49-bond bipartite entropy profile. |
 | **MPS Fidelity vs Exact & 50q Scaling** | ![Day 4 MPS Fidelity & 50q TEBD](day4/cudaq-tensor-networks/results/01_mps_fidelity_and_50q_tebd.png) | Area-Law vs Volume-Law bond-dimension cliff against exact $2^N$ statevector (`1.0000` saturation) + 50-qubit GHZ (`<Z0 Z49>=1.000000`, `S_mid=1.000000` bits). |
 
+### Day 4 Quickstart (Interactive Tensor Network Cockpit on `:5052`)
+```powershell
+cd day4/cudaq-tensor-networks
+python web_dashboard/app.py   # Open http://127.0.0.1:5052
+```
+
 ---
 
 ## 🚀 Quickstart Guide

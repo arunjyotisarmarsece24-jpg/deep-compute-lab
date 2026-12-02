@@ -63,3 +63,26 @@ def test_50_qubit_tfim_tebd_ground_state_energy() -> None:
     # Open boundaries have 49 ZZ bonds vs 50 in infinite chain -> small O(1/N) ~ 0.02 gap
     assert abs(res["tebd_energy_per_site"] - res["exact_thermodynamic_e_per_site"]) < 0.04
     assert res["midchain_entropy_bits"] > 0.01
+
+
+def test_day4_web_dashboard_endpoints() -> None:
+    from web_dashboard.app import create_app
+
+    app = create_app()
+    client = app.test_client()
+    r_home = client.get("/")
+    assert r_home.status_code == 200
+    assert b"deep-compute-lab Day 04" in r_home.data
+
+    r_ghz = client.post("/api/run/ghz")
+    assert r_ghz.status_code == 200
+    assert abs(r_ghz.get_json()["zz_0_49"] - 1.0) < 1e-6
+
+    r_tebd = client.post(
+        "/api/run/tebd",
+        json={"num_qubits": 12, "h": 0.5, "max_bond_dim": 8, "steps": 6},
+    )
+    assert r_tebd.status_code == 200
+    d = r_tebd.get_json()
+    assert len(d["energy_curve"]) == 6
+    assert len(d["bond_entropies"]) > 0
