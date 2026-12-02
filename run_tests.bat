@@ -18,8 +18,14 @@ python -m pytest -v
 if %ERRORLEVEL% neq 0 goto FAIL
 
 echo.
-echo [3/3] Running Day 3 Tests (astroq-neuro-copilot)...
+echo [3/4] Running Day 3 Tests (astroq-neuro-copilot)...
 cd /d "%~dp0\day3\astroq-neuro-copilot"
+python -m pytest -v
+if %ERRORLEVEL% neq 0 goto FAIL
+
+echo.
+echo [4/4] Running Day 4 Tests (cudaq-tensor-networks)...
+cd /d "%~dp0\day4\cudaq-tensor-networks"
 python -m pytest -v
 if %ERRORLEVEL% neq 0 goto FAIL
 
